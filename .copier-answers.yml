@@ -1,20 +1,24 @@
 # Written by Copier; never edit by hand. Change an answer with .template\Update-Project.ps1 -Data.
-_commit: v0.114.0
+_commit: v0.145.0
 _src_path: https://github.com/NCodeGroup/project-template.git
 author_name: NCode Group
 best_practices_project: '17129'
 build_command: dotnet build
 code_review: true
 conduct_contact: ''
+contributions: curated
 coverage_gate: true
 csharp_format: true
-git_host: github
+docs_url: https://randomness.ncode.io/
 license: Apache-2.0
+main_project: src/NCode.Randomness/NCode.Randomness.csproj
 nuget_package: true
 package_icon: NCodeGroup.png
 project_description: Cryptographically secure random numbers for .NET, strengthened
-    by public randomness beacons such as CURBy.
+    by public randomness beacons such as CURBy, the NIST Randomness Beacon and drand,
+    and reproducible draws that anyone can check against a beacon pulse.
 project_name: NCode.Randomness
+repository: NCodeGroup/Randomness
 stack: dotnet
 test_command: dotnet test
 uses_node: false
