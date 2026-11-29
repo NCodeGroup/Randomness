@@ -9,6 +9,9 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - Package validation compares each package with the published 1.0.0 package.
+- `README.md` and `CONTRIBUTING.md` state the contribution policy, `curated`: issues and discussion are welcome, and
+  code is by invitation while the design settles; `docs/replies.md` holds the replies the maintainers post
+  ([#35](https://github.com/NCodeGroup/Randomness/issues/35)).
 
 ## [1.0.0] - 2026-11-25
 
