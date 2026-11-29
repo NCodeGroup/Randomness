@@ -41,7 +41,8 @@ The silver criteria that need a document point to these:
 The site shows passing. Silver is held by `access_continuity`, a MUST that only a second owner meets; its SHOULD
 `crypto_algorithm_agility` is unanswered. Gold is held, beyond silver, by `bus_factor`, `two_person_review`,
 `contributors_unassociated`, `security_review`, `require_2FA` (the organization doesn't require two-factor
-authentication) and `small_tasks` (no open issue is labeled `good first issue`).
+authentication) and `small_tasks` (unmet while the `contributions` answer isn't `open`: the project takes no outside
+code yet, so it offers no small tasks to new contributors).
 
 ## Needs a Person
 
@@ -54,8 +55,8 @@ authentication) and `small_tasks` (no open issue is labeled `good first issue`).
   secure methods only, which only an owner can set and confirm.
 - `security_review` (gold MUST): a security review in the last five years, recorded in
   [assurance-case.md](assurance-case.md#security-reviews).
-- `dco` (silver SHOULD): unmet. The project doesn't ask for `Signed-off-by`
-  ([ADR-0023](decisions/project-template/0023-a-project-ships-the-documents-the-best-practices-silver-level-asks-for.md)).
+- `dco` (silver SHOULD): unmet by choice. The project asks for `Signed-off-by` only once its `contributions` answer is
+  `open` ([ADR-0053](decisions/project-template/0053-an-open-repository-asks-outside-contributors-to-sign-off-their-commits.md)).
 
 ## Also Supported
 
