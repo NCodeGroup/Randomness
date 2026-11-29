@@ -57,9 +57,8 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   is cleared with `CryptographicOperations.ZeroMemory` on every path out, never in `ArrayPool<T>.Shared` or an unpinned
   array, which the garbage collector can copy. This overrides the template's rule, ADR-0156 in
   `docs/decisions/project-template/`, to rent secret material from NCode.Buffers' pinned pools; public data, such as a
-  pulse or a response body, still rents from `ArrayPool<T>.Shared`. The
-  packages take no buffer library dependency, such as NCode.Buffers: their members take and fill `Span<byte>`, so
-  callers bring their own buffers
+  pulse or a response body, still rents from `ArrayPool<T>.Shared`. The packages take no buffer library dependency, such
+  as NCode.Buffers: their members take and fill `Span<byte>`, so callers bring their own buffers
   ([ADR-1012](docs/decisions/1012-secrets-live-only-in-stack-or-pinned-memory-and-the-packages-take-no-buffer-library-dependency.md)).
 - The sampling algorithms in `src/NCode.Randomness/Sampling/` and the draw derivation in `src/NCode.Randomness/Draws/`
   are the published `ncode-randomness-draw/1` contract in `docs/draws.md`: a change that alters the bytes they read or
