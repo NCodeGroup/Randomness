@@ -1,5 +1,6 @@
+<!-- template:readme-header -->
 <p align="center">
-  <img src="NCodeGroup.png" alt="NCode" width="96" height="96">
+  <img src="NCodeGroup.png" alt="NCode Group" width="96" height="96">
 </p>
 
 <h1 align="center">NCode.Randomness</h1>
@@ -18,6 +19,9 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/Randomness"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/Randomness/badge"></a>
   <a href="https://www.bestpractices.dev/projects/17129"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/17129/badge"></a>
 </p>
+<!-- /template:readme-header -->
+
+Issues and discussion are welcome, and code is by invitation while the design settles, as [CONTRIBUTING.md](CONTRIBUTING.md) says.
 
 CURBy, the [University of Colorado Boulder's randomness beacon](https://random.colorado.edu/), publishes 512 bits of
 randomness every minute, certified by a loophole-free Bell test, and signs every pulse. That is ideal for **public**
@@ -279,5 +283,6 @@ var rolls = Enumerable
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [GOVERNANCE.md](GOVERNANCE.md) and [ROADMAP.md](ROADMAP.md): how we work together, who decides, and where the project is going.
 - [docs/architecture.md](docs/architecture.md) and [docs/assurance-case.md](docs/assurance-case.md): how the project is built, and why it meets its security requirements.
 - [docs/decisions/](docs/decisions/README.md): the decisions behind the design, the project's and the template's.
+- [docs/replies.md](docs/replies.md): the replies the maintainers post to people outside the project.
 - [CHANGELOG.md](CHANGELOG.md): in the Keep a Changelog format, what the product does until its first stable release, and what changed in each release from then on.
 - [LICENSE.txt](LICENSE.txt): Apache License 2.0, copyright NCode Group.
