@@ -36,7 +36,8 @@ offers. Every document in `docs/` has a line here.
 - [beacon-adapters.md](beacon-adapters.md): the contract a beacon adapter for another vendor implements.
 - [metrics.md](metrics.md): the metrics and traces catalog, every meter, instrument, attribute, activity source and
   span the project defines, which dashboards and alerts are built against.
-- [api-compatibility.md](api-compatibility.md): how the public API of the published packages evolves and is checked, and how the package validation baseline is kept.
+- [api-compatibility.md](api-compatibility.md): how the public API of the published packages evolves and is checked,
+  and how the package validation baseline is kept.
 
 ## Rules
 

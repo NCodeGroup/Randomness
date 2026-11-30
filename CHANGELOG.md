@@ -6,12 +6,24 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
+### Added
+
+- A dev container, `.devcontainer/`, opens the repository in a GitHub Codespace or in VS Code with Dev Containers,
+  with PowerShell 7 and the .NET SDK installed.
+- CI checks that every relative link in the repository's Markdown files resolves, and a dependency review fails a
+  pull request that adds a dependency with a known vulnerability.
+
 ### Changed
 
 - Package validation compares each package with the published 1.0.0 package.
 - `README.md` and `CONTRIBUTING.md` state the contribution policy, `curated`: issues and discussion are welcome, and
   code is by invitation while the design settles; `docs/replies.md` holds the replies the maintainers post
   ([#35](https://github.com/NCodeGroup/Randomness/issues/35)).
+- Each package's readme, which nuget.org shows, opens with the package's name and its CI, target framework,
+  documentation and license badges, in a block that project-template updates render.
+- The repository follows project-template v0.153.0.
 
 ## [1.0.0] - 2026-11-25
 
@@ -119,5 +131,6 @@ All notable changes to this project are documented in this file. The format foll
   array pool, and are zeroed after use; served bytes are erased from the buffers, and state is zeroed on disposal
   ([ADR-1012](docs/decisions/1012-secrets-live-only-in-stack-or-pinned-memory-and-the-packages-take-no-buffer-library-dependency.md)).
 
-[unreleased]: https://github.com/NCodeGroup/Randomness/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Randomness/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/NCodeGroup/Randomness/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/NCodeGroup/Randomness/releases/tag/v1.0.0

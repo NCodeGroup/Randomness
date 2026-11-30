@@ -276,13 +276,15 @@ var rolls = Enumerable
 
 ## Project
 
-- [Documentation site](https://randomness.ncode.io/): the quick start, the guides, the concepts, the beacon reference and the API map.
-- [CONTRIBUTING.md](CONTRIBUTING.md): how to set up, build, test and propose a change, and the AI-assisted workflow.
+<!-- template:readme-project -->
+- [Documentation site](https://randomness.ncode.io/): the guides and the API reference.
 - [Issues](https://github.com/NCodeGroup/Randomness/issues): report a bug or ask for a feature.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to set up, build, test and propose a change.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [GOVERNANCE.md](GOVERNANCE.md) and [ROADMAP.md](ROADMAP.md): how we work together, who decides, and where the project is going.
 - [docs/architecture.md](docs/architecture.md) and [docs/assurance-case.md](docs/assurance-case.md): how the project is built, and why it meets its security requirements.
 - [docs/decisions/](docs/decisions/README.md): the decisions behind the design, the project's and the template's.
 - [docs/replies.md](docs/replies.md): the replies the maintainers post to people outside the project.
-- [CHANGELOG.md](CHANGELOG.md): in the Keep a Changelog format, what the product does until its first stable release, and what changed in each release from then on.
-- [LICENSE.txt](LICENSE.txt): Apache License 2.0, copyright NCode Group.
+- `CHANGELOG.md`: in the Keep a Changelog format, what the product does until its first stable release, and what changed in each release from then on. The first plan creates it.
+- [LICENSE.txt](LICENSE.txt): the license.
+<!-- /template:readme-project -->
