@@ -11,6 +11,9 @@ All notable changes to this project are documented in this file. The format foll
 - Package validation compares each package with the published 1.1.0 package.
 - The comments in `.github/workflows/codeql.yml` and `.devcontainer/Dockerfile` wrap at 120 columns
   ([NCodeGroup/project-template#678](https://github.com/NCodeGroup/project-template/issues/678)).
+- `.github/workflows/code-review.yml` no longer carries ADR-0009's cooldown exception comment for NCode Review
+  v1.7.0, which stays pinned ([#37](https://github.com/NCodeGroup/Randomness/issues/37),
+  [ADR-0009](docs/decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)).
 
 ## [1.1.0] - 2026-11-30
 
