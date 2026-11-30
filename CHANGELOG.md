@@ -9,6 +9,8 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - Package validation compares each package with the published 1.1.0 package.
+- The comments in `.github/workflows/codeql.yml` and `.devcontainer/Dockerfile` wrap at 120 columns
+  ([NCodeGroup/project-template#678](https://github.com/NCodeGroup/project-template/issues/678)).
 
 ## [1.1.0] - 2026-11-30
 
