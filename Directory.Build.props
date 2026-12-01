@@ -1,12 +1,15 @@
 <Project>
-  <!-- Shared settings from the project template: latest C#, nullable, implicit usings, warnings as errors, author metadata. -->
+  <!-- Shared settings from the project template: latest C#, nullable, implicit usings, warnings as errors, author
+       metadata. -->
   <Import Project="$(MSBuildThisFileDirectory)build/ProjectTemplate.props" />
 
   <!-- This project's own settings. Anything set here overrides the template's. -->
   <PropertyGroup>
-    <!-- Package validation compares each package with this version on nuget.org; .github/workflows/raise-baseline.yml raises it after each release. -->
+    <!-- Package validation compares each package with this version on nuget.org;
+         .github/workflows/raise-baseline.yml raises it after each release. -->
     <PackageValidationBaselineVersion>1.1.0</PackageValidationBaselineVersion>
-    <!-- coverage.runsettings keeps FsCheck, FsCheck.Xunit and FSharp.Core out of the coverage count; remove the property once no test project references FsCheck. -->
+    <!-- coverage.runsettings keeps FsCheck, FsCheck.Xunit and FSharp.Core out of the coverage count; remove the
+         property once no test project references FsCheck. -->
     <RunSettingsFilePath>$(MSBuildThisFileDirectory)coverage.runsettings</RunSettingsFilePath>
   </PropertyGroup>
 </Project>
