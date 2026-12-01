@@ -14,7 +14,7 @@ All notable changes to this project are documented in this file. The format foll
 - `.github/workflows/code-review.yml` no longer carries ADR-0009's cooldown exception comment for NCode Review
   v1.7.0, which stays pinned ([#37](https://github.com/NCodeGroup/Randomness/issues/37),
   [ADR-0009](docs/decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)).
-- The repository follows project-template v0.154.0.
+- The repository follows project-template v0.154.1.
 
 ## [1.1.0] - 2026-11-30
 
