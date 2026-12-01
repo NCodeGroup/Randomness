@@ -17,7 +17,12 @@ All notable changes to this project are documented in this file. The format foll
 - CodeQL's language detection in `.github/workflows/codeql.yml` counts a JavaScript or TypeScript file only outside
   folders whose names start with a dot, which CodeQL's JavaScript extractor skips
   ([NCodeGroup/project-template#671](https://github.com/NCodeGroup/project-template/issues/671)).
-- The repository follows project-template v0.156.0.
+- The repository follows project-template v0.158.0.
+
+### Fixed
+
+- The publish workflow names the default branch when it refuses a release tag whose commit isn't on it
+  ([NCodeGroup/project-template#707](https://github.com/NCodeGroup/project-template/pull/707)).
 
 ## [1.1.0] - 2026-11-30
 
