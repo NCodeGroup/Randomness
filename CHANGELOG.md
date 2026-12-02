@@ -17,12 +17,22 @@ All notable changes to this project are documented in this file. The format foll
 - CodeQL's language detection in `.github/workflows/codeql.yml` counts a JavaScript or TypeScript file only outside
   folders whose names start with a dot, which CodeQL's JavaScript extractor skips
   ([NCodeGroup/project-template#671](https://github.com/NCodeGroup/project-template/issues/671)).
-- The repository follows project-template v0.158.0.
+- `.github/workflows/publish.yml` publishes packages from a release tag whose commit the default branch or a
+  protected release line holds, a branch such as `release/v1.2` whose rulesets require a pull request and refuse
+  force pushes and deletion; `GOVERNANCE.md` and `docs/assurance-case.md` say so
+  ([ADR-0074](docs/decisions/project-template/0074-images-publish-from-protected-release-lines-and-only-where-releases-publish-and-their-check-caches-layers.md)).
+- `AGENTS.md`'s Landing section says that a push workflow with no run on a merge commit two hours after it landed
+  stops the line, as a failed run does
+  ([ADR-0080](docs/decisions/project-template/0080-a-push-workflow-that-doesnt-run-on-a-merge-commit-stops-the-line.md)).
+- The repository follows project-template v0.162.0.
 
 ### Fixed
 
 - The publish workflow names the default branch when it refuses a release tag whose commit isn't on it
   ([NCodeGroup/project-template#707](https://github.com/NCodeGroup/project-template/pull/707)).
+- A release whose push event GitHub drops is still tagged and published: `.github/workflows/tag-release.yml` also
+  runs every hour and finishes the newest release when its tag or GitHub release is missing
+  ([NCodeGroup/project-template#731](https://github.com/NCodeGroup/project-template/issues/731)).
 
 ## [1.1.0] - 2026-11-30
 
