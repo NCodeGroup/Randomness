@@ -24,7 +24,10 @@ All notable changes to this project are documented in this file. The format foll
 - `AGENTS.md`'s Landing section says that a push workflow with no run on a merge commit two hours after it landed
   stops the line, as a failed run does
   ([ADR-0080](docs/decisions/project-template/0080-a-push-workflow-that-doesnt-run-on-a-merge-commit-stops-the-line.md)).
-- The repository follows project-template v0.162.0.
+- `CONTRIBUTING.md` says a change writes its changelog entries to a file of its own in `changelog.d/`, which
+  `.template/Publish-Release.ps1` publishes as the notes of the release its merge makes
+  ([ADR-0081](docs/decisions/project-template/0081-changelog-entries-are-a-file-per-plan-and-the-merge-settles-the-version.md)).
+- The repository follows project-template v0.165.0.
 
 ### Fixed
 
@@ -33,6 +36,9 @@ All notable changes to this project are documented in this file. The format foll
 - A release whose push event GitHub drops is still tagged and published: `.github/workflows/tag-release.yml` also
   runs every hour and finishes the newest release when its tag or GitHub release is missing
   ([NCodeGroup/project-template#731](https://github.com/NCodeGroup/project-template/issues/731)).
+- `.github/workflows/codeql.yml` skips its jobs in a merge queue, where GitHub's code-scanning rule doesn't apply
+  and the push run analyzes the same merge commit, so an upload after the queue merged no longer fails on the merge
+  commit ([ADR-0084](docs/decisions/project-template/0084-a-merge-queues-codeql-run-analyzes-nothing.md)).
 
 ## [1.1.0] - 2026-11-30
 
