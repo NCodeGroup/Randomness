@@ -21,6 +21,12 @@
     for complete or not required, 1 for incomplete or unenforceable, and 2 for unreadable: nothing missing, but
     something not readable.
 
+    It warns (Write-Warning, the exit code unchanged) when AGENTS.md's Landing section says release: none and the
+    container_dockerfile answer names a Dockerfile: no release publishes the images then, and the template renders no
+    publish-image.yml (the template's ADR-0074). It warns the same way for a helm_chart answer that names charts, and
+    when .copier-answers.yml can't be read, since it can't say then whether a release would publish either (the
+    template's ADR-0076).
+
     It only reads. It reads every file from the default branch through gh's REST API, so GH_TOKEN or a gh login must
     reach the repository; the rulesets of the organization that apply to the default branch count too.
 
@@ -31,9 +37,21 @@
     Leaves out the allow auto-merge part, for tools/Set-RepositoryBaseline.ps1, which turns it on once every other part
     is present.
 
+.PARAMETER Merge
+    Checks the gate as merge: auto, whatever AGENTS.md says, and reads no AGENTS.md: for
+    tools/Set-RepositoryBaseline.ps1, which sets up the gate before the pull request that says merge: auto lands.
+    Takes auto only, and not with -Landing or -KeepIssue, which follow AGENTS.md.
+
 .PARAMETER Landing
     For the landing stage, before it turns on auto-merge: exits 1 unless the gate is complete, whatever else it finds,
     and adds the part no open merge-gate issue.
+
+.PARAMETER PullRequest
+    With -Landing only: the number of the pull request the landing stage is about to land. Where the approver's secret
+    can't be read, as from a Claude Code cloud session whose proxy refuses GitHub's environment secrets, the review
+    bot's approver is present when the newest review by ncode-review-approver[bot] on that pull request approves its
+    head commit, which only a set-up approver can give; the part's detail names that evidence and why the secret
+    couldn't be read (the template's ADR-0091). A secret GitHub answers 404 for stays missing.
 
 .PARAMETER KeepIssue
     For the merge-gate workflow: keeps one open merge-gate issue while a part is missing or the gate is unenforceable,
@@ -47,10 +65,16 @@
 #>
 
 [CmdletBinding()]
-param([string]$Repository = $env:GH_REPO, [switch]$WithoutAutoMerge, [switch]$Landing, [switch]$KeepIssue)
+param([string]$Repository = $env:GH_REPO, [switch]$WithoutAutoMerge, [switch]$Landing, [switch]$KeepIssue, [string]$Merge, [int]$PullRequest)
 
 $ErrorActionPreference = 'Stop'
 if ($Landing -and $KeepIssue) { throw 'Pass -Landing or -KeepIssue, not both.' }
+# -Merge takes auto only, compared case-sensitively below, which a ValidateSet, ignoring case, wouldn't do. The script
+# reads it into $mergeValue and never assigns it: variable names ignore case, so a local named merge would be -Merge.
+if ($PSBoundParameters.ContainsKey('Merge') -and $Merge -cne 'auto') { throw '-Merge takes auto only.' }
+if ($Merge -and ($Landing -or $KeepIssue)) { throw 'Pass -Merge without -Landing and -KeepIssue: they follow what AGENTS.md says.' }
+if ($PSBoundParameters.ContainsKey('PullRequest') -and -not $Landing) { throw 'Pass -PullRequest with -Landing only: it names the pull request the landing stage lands.' }
+if ($PSBoundParameters.ContainsKey('PullRequest') -and $PullRequest -lt 1) { throw '-PullRequest takes a pull request number, 1 or more.' }
 
 # With -Landing or -KeepIssue, every exit that isn't 0 is 1.
 function Get-ExitCode([int]$Code) { if (($Landing -or $KeepIssue) -and $Code) { 1 } else { $Code } }
@@ -95,6 +119,33 @@ function Get-RepositoryFile([string]$File) {
     @{ Missing = $false; Text = $text; Why = $null }
 }
 
+# Whether the newest review by NCode Review's approver app on a pull request approves its head commit: Approved and
+# Head (the head's short SHA), or Why it doesn't count. The login ends in [bot], which only the GitHub App of that name
+# holds, and the review must be a Bot's. A read that fails counts as no approval.
+function Get-ApproverApproval([int]$Number) {
+    $pull = Invoke-HostApi "repos/$Repository/pulls/$Number"
+    if ($pull.Status -ne 200) { return @{ Approved = $false; Why = "couldn't read #${Number}: $(Get-FailureReason $pull)" } }
+    $head = try { "$(($pull.Body | ConvertFrom-Json -ErrorAction Stop).head.sha)" } catch { '' }
+    if ($head -cnotmatch '^[0-9a-f]{40}\z') { return @{ Approved = $false; Why = "#${Number}'s answer names no head commit" } }
+    $reviews = [Collections.Generic.List[object]]::new()
+    for ($page = 1; ; $page++) {
+        $read = Invoke-HostApi "repos/$Repository/pulls/$Number/reviews?per_page=100&page=$page"
+        if ($read.Status -ne 200) { return @{ Approved = $false; Why = "couldn't read #${Number}'s reviews: $(Get-FailureReason $read)" } }
+        # Assigned inside try, since a try's output unrolls an empty list to nothing.
+        try { $batch = @($read.Body | ConvertFrom-Json -ErrorAction Stop) }
+        catch { return @{ Approved = $false; Why = "#${Number}'s reviews aren't JSON" } }
+        foreach ($review in $batch) { $reviews.Add($review) }
+        if ($batch.Count -lt 100) { break }
+    }
+    $approver = @($reviews | Where-Object { $_.user -and "$($_.user.login)" -ceq 'ncode-review-approver[bot]' -and "$($_.user.type)" -ceq 'Bot' })
+    if (-not $approver.Count) { return @{ Approved = $false; Why = "ncode-review-approver[bot] hasn't reviewed #$Number" } }
+    $newest = $approver[-1]
+    if ("$($newest.state)" -cne 'APPROVED' -or "$($newest.commit_id)" -cne $head) {
+        return @{ Approved = $false; Why = "ncode-review-approver[bot]'s newest review of #$Number is $($newest.state) at $("$($newest.commit_id)".Substring(0, [Math]::Min(7, "$($newest.commit_id)".Length))), not an approval of its head $($head.Substring(0, 7))" }
+    }
+    @{ Approved = $true; Head = $head.Substring(0, 7) }
+}
+
 # The Landing section's merge value, by the rule workflow/Get-PlanState.ps1 reads every Landing key with (the last line
 # counts); tools/Set-RepositoryBaseline.ps1 and tools/Get-AdoptionChecklist.ps1 hold the same function, and
 # tests/Test-MergeGate.ps1 checks the three are the same text.
@@ -111,6 +162,17 @@ function Get-MergeValue([string]$Text) {
         }
     }
     $value
+}
+
+# The Landing section's release value, none without the line, as .template/Publish-Release.ps1 reads it.
+function Get-ReleaseValue([string]$Text) {
+    $inLanding = $false
+    foreach ($line in $Text -split '\r?\n') {
+        if ($line -match '^## Landing\s*$') { $inLanding = $true; continue }
+        if ($inLanding -and $line -match '^## ') { break }
+        if ($inLanding -and $line -match '^- release:\s*(.*?)\s*$') { return ($Matches[1] -replace '^"(.*)"$', '$1') }
+    }
+    'none'
 }
 
 # Whether an active branch ruleset applies to the default branch: it names ~DEFAULT_BRANCH, ~ALL or the branch, and its
@@ -212,11 +274,24 @@ if (-not $info -or -not $info.default_branch) {
 }
 $branch = "$($info.default_branch)"
 
-$agents = Get-RepositoryFile 'AGENTS.md'
-if ($agents.Why) { Write-Output "merge gate: unreadable ($($agents.Why))"; exit (Get-ExitCode 2) }
-$merge = if ($agents.Missing) { 'person' } else { Get-MergeValue $agents.Text }
-if ($merge -cne 'auto') {
-    $says = if ($merge -ceq 'person') { 'merge: person' } else { "merge: $merge, which is neither person nor auto, so the repository lands as under merge: person" }
+$mergeValue = $Merge
+if (-not $Merge) {
+    $agents = Get-RepositoryFile 'AGENTS.md'
+    if ($agents.Why) { Write-Output "merge gate: unreadable ($($agents.Why))"; exit (Get-ExitCode 2) }
+    $mergeValue = if ($agents.Missing) { 'person' } else { Get-MergeValue $agents.Text }
+    if (-not $agents.Missing -and (Get-ReleaseValue $agents.Text) -ceq 'none') {
+        $answers = Get-RepositoryFile '.copier-answers.yml'
+        if ($answers.Why) { Write-Warning "AGENTS.md's Landing section says release: none, but .copier-answers.yml couldn't be read ($($answers.Why)), so this check can't say whether a release would publish the project's container images or Helm charts (the template's ADR-0074 and ADR-0076)." }
+        if ($answers.Text -match '(?m)^container_dockerfile:[ \t]*[''"]?[^\s''"#]') {
+            Write-Warning "AGENTS.md's Landing section says release: none, so no release publishes the container images the container_dockerfile answer names: the template renders no .github/workflows/publish-image.yml under it, and the Container image check runs alone. To publish them from each release, change the line to - release: tag+release and run ./.template/Update-Project.ps1 (the template's ADR-0074)."
+        }
+        if ($answers.Text -match '(?m)^helm_chart:[ \t]*[''"]?[^\s''"#]') {
+            Write-Warning "AGENTS.md's Landing section says release: none, so no release publishes the Helm charts the helm_chart answer names: the template renders no .github/workflows/publish-chart.yml under it, and the Helm chart check runs alone. To publish them from each release, change the line to - release: tag+release and run ./.template/Update-Project.ps1 (the template's ADR-0076)."
+        }
+    }
+}
+if ($mergeValue -cne 'auto') {
+    $says = if ($mergeValue -ceq 'person') { 'merge: person' } else { "merge: $mergeValue, which is neither person nor auto, so the repository lands as under merge: person" }
     $outside = if ($Landing) { '; nothing lands through auto-merge outside merge: auto' } else { '' }
     Write-Output "merge gate: not required (AGENTS.md's Landing section says $says$outside)"
     if ($KeepIssue) { Close-GateIssues "AGENTS.md's Landing section doesn't say merge: auto, so the merge gate isn't required and this issue is done."; exit 0 }
@@ -343,6 +418,13 @@ else {
         Add-Part "the review bot's approver" 'not readable' "the workflow's token can't tell a missing NCODE_REVIEW_APPROVER_PRIVATE_KEY from one it may not see; tools/Set-RepositoryBaseline.ps1 and the landing stage read it with a maintainer's token" $true
     }
     elseif ($secret.Status -eq 404) { Add-Part "the review bot's approver" 'missing' 'its code-review environment has no NCODE_REVIEW_APPROVER_PRIVATE_KEY: run tools/Enable-CodeReview.ps1 -ApproverPrivateKeyPath from NCodeGroup/code-review' }
+    elseif ($PullRequest) {
+        # The secret can't be read, as from a session whose proxy refuses environment secrets: the approver's approval
+        # of the head being landed shows it is set up (the template's ADR-0091).
+        $evidence = Get-ApproverApproval $PullRequest
+        if ($evidence.Approved) { Add-Part "the review bot's approver" 'present' "ncode-review-approver[bot] approved #$PullRequest's head $($evidence.Head); the secret couldn't be read: $(Get-FailureReason $secret)" }
+        else { Add-Part "the review bot's approver" 'not readable' "couldn't read the approver's secret: $(Get-FailureReason $secret); $($evidence.Why)" $true }
+    }
     else { Add-Part "the review bot's approver" 'not readable' "couldn't read the approver's secret: $(Get-FailureReason $secret)" $true }
 }
 
