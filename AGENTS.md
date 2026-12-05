@@ -20,7 +20,7 @@ For an agent working for someone without write access to this repository. First 
 
 ## Commands
 
-Run from the repository root in PowerShell 7.
+Run from the repository root in PowerShell 7.6 or later.
 
 - Build: `dotnet build`
 - Test: `dotnet test`
