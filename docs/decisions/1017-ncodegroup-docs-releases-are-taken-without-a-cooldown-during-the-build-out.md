@@ -26,7 +26,7 @@ once they are three days old.
 ## Decision
 
 A release of NCodeGroup/docs is adopted as soon as it is published, while the NCode brand, the toolchain and the first
-sites built with them are built out. The pin is v0.18.0, `f796a21fc43a1001743446df21a6ed2d6f555c3c`.
+sites built with them are built out. The pin is the release `.github/workflows/docs.yml` names.
 
 1. The pin in `.github/workflows/docs.yml` stays a full commit SHA with its tag in a comment, and a comment there names
    this record.
