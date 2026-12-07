@@ -35,7 +35,7 @@ One registration adds the generator and three beacons, and one `ISecureRandom` m
 ```cs snippet=QuickStart
 ```
 
-## What it does. What it does not.
+## What it does, and what it does not
 
 <CardGrid>
 <Card title="It does">
@@ -63,9 +63,8 @@ One registration adds the generator and three beacons, and one `ISecureRandom` m
 
 ## Find your situation
 
-Each guide is one situation, its code and its pitfalls.
+<Situations>
 
-<LandingSituations>
 - **I make secrets, and I need to…**
   - [make a key, token or code](/guides/make-a-secret/)
   - [draw unbiased values](/guides/draw-values/)
@@ -84,11 +83,12 @@ Each guide is one situation, its code and its pitfalls.
   - [know what each beacon proves](/concepts/trust-anchors/)
   - [compare the beacons](/reference/beacons/)
   - [see every public member](/reference/api-map/)
-</LandingSituations>
 
-Not sure which API you need? [Which API?](/start/which-api/) asks a few questions and names one.
+</Situations>
 
-## In the packages
+## In the package
+
+<Badges />
 
 - Four packages: `NCode.Randomness`, with the generator and the draws, and `NCode.Randomness.Curby`,
   `NCode.Randomness.Nist` and `NCode.Randomness.Drand`, one adapter for each beacon.
