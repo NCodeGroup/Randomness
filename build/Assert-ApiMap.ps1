@@ -7,8 +7,8 @@
     Checks the API map against the PublicAPI files of the four packages: every public line is in exactly one entry of
     the map, and every line the map lists is public.
 .DESCRIPTION
-    The API map on /reference/api-map/ is the data in docs/site/_components/data/api-map.json, which ApiMap.astro
-    renders. Each of its entries names a `package` and lists in `api` the lines of that package's public API it
+    The API map on /reference/api-map/ is the data in docs/site/_components/data/api-map.json, which the toolchain's
+    ApiMap draws. Each of its entries names a `package` and lists in `api` the lines of that package's public API it
     covers. The public lines of a package are those of src/<package>/PublicAPI.Shipped.txt and
     src/<package>/PublicAPI.Unshipped.txt, without their trailing white space, leaving out empty lines, lines that
     start with # and lines that start with *REMOVED*. Lines are compared as ordinal strings.
