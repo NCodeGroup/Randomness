@@ -4,6 +4,7 @@
   "description": "Cryptographically secure random numbers for .NET, strengthened by verified public randomness beacons (CURBy, NIST and drand), and reproducible draws anyone can check against a beacon pulse.",
   "product": "Randomness",
   "mark": "ncode",
+  "package": { "id": "NCode.Randomness", "bestPractices": "17129" },
   "repository": {
     "url": "https://github.com/NCodeGroup/Randomness",
     "branch": "main"
@@ -22,7 +23,6 @@
     },
     {
       "label": "Guides",
-      "collapsed": true,
       "items": [
         { "slug": "guides/make-a-secret", "label": "Make a secret" },
         { "slug": "guides/draw-values", "label": "Draw unbiased values" },
