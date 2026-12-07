@@ -1,5 +1,5 @@
 {
-  "$comment": "The API map on /reference/api-map/, drawn by ApiMap.astro. Every line of src/NCode.Randomness/PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt, and of the same files of NCode.Randomness.Curby, NCode.Randomness.Nist and NCode.Randomness.Drand, is in exactly one entry's api, which build/Assert-ApiMap.ps1 checks. Text fields take code and [links](/x/).",
+  "$comment": "The API map on /reference/api-map/, drawn by the toolchain's ApiMap. Every line of src/NCode.Randomness/PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt, and of the same files of NCode.Randomness.Curby, NCode.Randomness.Nist and NCode.Randomness.Drand, is in exactly one entry's api, which build/Assert-ApiMap.ps1 checks. Text fields take code and [links](/x/).",
   "groups": [
     {
       "id": "secure",

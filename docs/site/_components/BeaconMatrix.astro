@@ -6,9 +6,8 @@
 // set up. It renders the `beacons` of beacons.json, in file order. Each row is a card, one per beacon, its yes-or-no
 // facts side by side where they fit, so no column is hidden at any width. Usage:
 // <BeaconMatrix />
-import { Status } from '@ncodegroup/docs/components';
+import { inline, Status } from '@ncodegroup/docs/components';
 import beacons from '@site/components/data/beacons.json';
-import { inline } from '@site/components/lib/text';
 
 const rows = beacons.beacons.map((beacon) => {
   const fields = beacon as Record<string, boolean | string | null>;
