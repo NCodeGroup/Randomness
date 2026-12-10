@@ -37,7 +37,9 @@
   <ItemGroup>
     <PackageVersion Include="FsCheck.Xunit" Version="3.6.0" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <!-- 11.0.1 closes GHSA-jhxf-6qff-p2jg in the System.Text.Json 11.0.0 that Hosting 11.0.0 brings in. It is taken before
+         ADR-0009's three days are up, as that ADR's decision 3 allows; the exception ends on 2026-12-11. -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
