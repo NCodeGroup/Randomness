@@ -165,6 +165,42 @@ All notable changes to this project are documented in this file. The format foll
   array pool, and are zeroed after use; served bytes are erased from the buffers, and state is zeroed on disposal
   ([ADR-1012](docs/decisions/1012-secrets-live-only-in-stack-or-pinned-memory-and-the-packages-take-no-buffer-library-dependency.md)).
 
+## [0.5.3] - 2026-11-25
+
+### Added
+
+- Each package's readme shows samples that are compiled, passing tests copied in by MarkdownSnippets, links the
+  documentation site, and, for `NCode.Randomness`, links each beacon adapter package on nuget.org
+  ([ADR-1014](docs/decisions/1014-readme-samples-are-compiled-tests-that-markdownsnippets-copies-into-the-readmes.md)).
+- A documentation site, https://randomness.ncode.io/, which is each package's project page on nuget.org, built from
+  `docs/site/` by the shared NCodeGroup/docs toolchain and published from the default branch: a quick start, a guide
+  to choosing an API, guides to making secrets, drawing values, adding beacons, choosing a mode, running without a
+  host, running and checking public draws and monitoring the beacons, the concepts behind them, a reference of every
+  beacon and setting, the draw algorithm, and an API map of every public member that the gate checks against the
+  packages' public API; every C# sample on it is a compiled, passing test
+  ([ADR-1015](docs/decisions/1015-the-documentation-site-is-narrative-guides-built-by-a-shared-toolchain-outside-this-repository.md),
+  [ADR-1016](docs/decisions/1016-site-samples-are-compiled-tests-in-a-project-of-their-own-included-by-key-when-the-site-is-built.md),
+  [ADR-1018](docs/decisions/1018-the-documentation-site-is-published-to-github-pages-from-the-default-branch.md),
+  [ADR-1019](docs/decisions/1019-the-documentation-site-is-served-at-randomness-ncode-io.md)).
+
+## [0.5.2] - 2026-11-25
+
+### Fixed
+
+- The CURBy, NIST and drand parsers refuse a document whose text is not well-formed Unicode, invalid UTF-8 or an
+  unpaired surrogate escape, with their own format exception, `TwineFormatException`, `NistFormatException` or
+  `DrandFormatException`, instead of letting an `InvalidOperationException` escape
+  ([#24](https://github.com/NCodeGroup/Randomness/issues/24)).
+
+## [0.5.1] - 2026-11-25
+
+### Added
+
+- The `NCode.Randomness` package's readme links each beacon adapter package on nuget.org.
+
 [unreleased]: https://github.com/NCodeGroup/Randomness/compare/v1.1.0...HEAD
 [1.1.0]: https://github.com/NCodeGroup/Randomness/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/NCodeGroup/Randomness/releases/tag/v1.0.0
+[1.0.0]: https://github.com/NCodeGroup/Randomness/compare/v0.5.3...v1.0.0
+[0.5.3]: https://github.com/NCodeGroup/Randomness/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/NCodeGroup/Randomness/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/NCodeGroup/Randomness/compare/v0.5.0...v0.5.1
