@@ -198,9 +198,81 @@ All notable changes to this project are documented in this file. The format foll
 
 - The `NCode.Randomness` package's readme links each beacon adapter package on nuget.org.
 
+## [0.5.0] - 2026-11-25
+
+### Added
+
+- Offline verifiers that check a published draw without the network: `CurbyPulseVerifier` and
+  `CurbyQuantumRoundVerifier` in `NCode.Randomness.Curby`, `NistPulseVerifier` in `NCode.Randomness.Nist` and
+  `DrandRoundVerifier` in `NCode.Randomness.Drand` verify the documents a caller supplies, as the vendor serves
+  them, by the beacon's own checks against its pinned anchor, and return the pulse `VerifiableRandom.Create`
+  derives the draw from
+  ([#3](https://github.com/NCodeGroup/Randomness/issues/3),
+  [ADR-1013](docs/decisions/1013-supplied-beacon-documents-are-verified-offline-by-each-beacons-own-checks.md)).
+
+### Security
+
+- CURBy pulses, fetched or supplied to `CurbyPulseVerifier`, are verified before use: the chain hashes to a pinned
+  content identifier, every document hashes to its content identifier and has only the members Twine defines, every
+  signature is canonical RS256 by the chain's key, and every salt matches its precommitment, so no server can change
+  a pulse's randomness without breaking a check
+  ([#3](https://github.com/NCodeGroup/Randomness/issues/3),
+  [ADR-1013](docs/decisions/1013-supplied-beacon-documents-are-verified-offline-by-each-beacons-own-checks.md)).
+- CURBy-Q rounds, fetched or supplied to `CurbyQuantumRoundVerifier`, are verified before use: the chain hashes to a
+  pinned content identifier, every pulse of the round is signed by its key and follows the one before, a pulse of the
+  pinned Bell chain answers the request with the precommitted data hash before the precommit, and the seed expands by
+  SHAKE256 from the seed-chain pulse after the precommit to the parameters the round commits to. The Bell-test
+  certificate and the Trevisan extraction are verified only out of process, by CURBy's `curby_verify`
+  ([#1](https://github.com/NCodeGroup/Randomness/issues/1),
+  [#3](https://github.com/NCodeGroup/Randomness/issues/3),
+  [ADR-1007](docs/decisions/1007-curby-q-rounds-are-verified-as-curbys-client-verifies-them-and-their-extraction-is-left-to-curby-verify.md),
+  [ADR-1013](docs/decisions/1013-supplied-beacon-documents-are-verified-offline-by-each-beacons-own-checks.md)).
+- NIST pulses, fetched or supplied to `NistPulseVerifier`, are verified before use: the certificate hashes to a pinned
+  identifier and covers the pulse's timestamp, the RSA signature verifies over the pulse's signed fields, the output
+  value is the hash of those fields and the signature, and the pulse chains to its predecessor's output and matches its
+  precommitment
+  ([#2](https://github.com/NCodeGroup/Randomness/issues/2),
+  [#3](https://github.com/NCodeGroup/Randomness/issues/3),
+  [ADR-1009](docs/decisions/1009-nist-pulses-are-verified-against-pinned-certificates-and-their-hash-chain-before-any-byte-is-used.md),
+  [ADR-1013](docs/decisions/1013-supplied-beacon-documents-are-verified-offline-by-each-beacons-own-checks.md)).
+- drand rounds, fetched or supplied to `DrandRoundVerifier`, are verified before use: the BLS signature of the round
+  number, hashed to the curve as RFC 9380 specifies, verifies against the pinned quicknet group key, and the randomness
+  is the SHA-256 of that signature
+  ([#2](https://github.com/NCodeGroup/Randomness/issues/2),
+  [#3](https://github.com/NCodeGroup/Randomness/issues/3),
+  [ADR-1010](docs/decisions/1010-drand-rounds-are-verified-against-the-pinned-quicknet-key-with-a-managed-bls12-381-library.md),
+  [ADR-1013](docs/decisions/1013-supplied-beacon-documents-are-verified-offline-by-each-beacons-own-checks.md)).
+
+## [0.4.1] - 2026-11-25
+
+### Security
+
+- Generator state, seeds and every buffer that holds them live on the stack or in pinned memory, never in a shared
+  array pool, and are zeroed after use; served bytes are erased from the buffers, and state is zeroed on disposal
+  ([ADR-1012](docs/decisions/1012-secrets-live-only-in-stack-or-pinned-memory-and-the-packages-take-no-buffer-library-dependency.md)).
+
+## [0.4.0] - 2026-11-25
+
+### Added
+
+- `RandomnessHost`, for console tools and libraries without dependency injection: `RandomnessHost.CreateBuilder()`
+  takes the options, configuration section and beacons `AddRandomness()` takes, `BuildAsync()` validates the options
+  and starts the background beacon collection, and `DisposeAsync()` stops it and zeroes the generator's state
+  ([#4](https://github.com/NCodeGroup/Randomness/issues/4),
+  [ADR-1011](docs/decisions/1011-the-generator-is-composed-without-a-host-by-a-builder-over-a-private-service-container.md)).
+
+### Security
+
+- Dependency injection registers the secure generator, and `RandomnessHost` exposes it, only as `ISecureRandom`,
+  never as the plain `IRandomSource`, and a disposed generator or draw throws instead of returning bytes
+  ([#4](https://github.com/NCodeGroup/Randomness/issues/4)).
+
 [unreleased]: https://github.com/NCodeGroup/Randomness/compare/v1.1.0...HEAD
 [1.1.0]: https://github.com/NCodeGroup/Randomness/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/NCodeGroup/Randomness/compare/v0.5.3...v1.0.0
 [0.5.3]: https://github.com/NCodeGroup/Randomness/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/NCodeGroup/Randomness/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/NCodeGroup/Randomness/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/NCodeGroup/Randomness/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/NCodeGroup/Randomness/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/NCodeGroup/Randomness/compare/v0.3.0...v0.4.0
