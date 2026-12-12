@@ -36,7 +36,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - integrate: pull-request
 - release: tag+release
 - changelog: CHANGELOG.md
-- pre-release: untracked
+- pre-release: tracked
 - draft: yes
 - merge: person
 - follow-ups: issues
