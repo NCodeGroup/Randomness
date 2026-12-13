@@ -24,7 +24,7 @@
 param([string]$Root = (Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference = 'Stop'
 # A link to a record on the default branch, its text the record's number and title.
-$link = '^\[ADR-(?<shown>\d+): (?<title>[^\]]+)\]\(https://github\.com/NCodeGroup/Randomness/blob/main/docs/decisions/(?<file>(?<number>\d{4})-[a-z0-9-]+\.md)\)$'
+$link = '^\[ADR-(?<shown>[0-9]+): (?<title>[^\]]+)\]\(https://github\.com/NCodeGroup/Randomness/blob/main/docs/decisions/(?<file>(?<number>[0-9]{4})-[a-z0-9-]+\.md)\)\z'
 Push-Location -LiteralPath $Root
 try {
     $dataPath = 'docs/site/_components/data/beacons.json'
@@ -60,7 +60,7 @@ try {
             "Beacon decisions: beacon $id links $file, which does not exist"
             continue
         }
-        $heading = [regex]::Match([string](Get-Content -LiteralPath $file -TotalCount 1), '^# (\d+)\. (\S.*)$')
+        $heading = [regex]::Match([string](Get-Content -LiteralPath $file -TotalCount 1), '^# ([0-9]+)\. (\S.*)\z')
         if (-not $heading.Success -or $heading.Groups[1].Value -cne $number) {
             "Beacon decisions: $file does not start with its heading, '# $number. <title>'"
             continue
