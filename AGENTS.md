@@ -78,6 +78,10 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   change a sample in its test, between `// begin-snippet: <name>` and `// end-snippet`, then run `dotnet mdsnippets`;
   never edit a README's `<!-- snippet: -->` block, which `./build/gate.ps1` checks against the tests. A `#region`
   name in a test needs a space.
+- Write every Markdown file with LF line endings, as `.gitattributes` asks, and one line break after its last line:
+  `./build/gate.ps1` runs `dotnet mdsnippets`, which rewrites a Markdown file it finds with CRLF line endings or
+  without that last line break, so the README samples check fails, saying it updated that file from the tests, even
+  when the file holds no snippet.
 - Releases of NCodeGroup/docs, the documentation site's toolchain, are adopted the day they are published while the
   NCode brand, the toolchain and the first sites built with them are built out
   ([ADR-1017](docs/decisions/1017-ncodegroup-docs-releases-are-taken-without-a-cooldown-during-the-build-out.md)),
