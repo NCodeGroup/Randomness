@@ -136,5 +136,26 @@ if (quantum.Round != 28297 || nistPulse.Round != 2043331 || drandPulse.Round != 
     return 1;
 }
 
+var drandBeacon = provider
+    .GetServices<IRandomnessBeacon>()
+    .Single(beacon => beacon.Name == DrandDefaults.BeaconName);
+var fetched = await drandBeacon.GetPulseAsync(34271222, CancellationToken.None);
+if (fetched.Round != 34271222 || fetched.Id != drandPulse.Id)
+{
+    Console.Error.WriteLine("Drand fetch: the beacon returned another pulse.");
+    return 1;
+}
+
+var draws = new ServiceCollection();
+draws.AddRandomness().AddBeacon<RecordedCurbyBeacon>();
+await using var drawProvider = draws.BuildServiceProvider();
+var factory = drawProvider.GetRequiredService<IVerifiableRandomFactory>();
+using var publicDraw = await factory.CreateAsync("curby", 1620423, context, CancellationToken.None);
+if (publicDraw.Pulse.Id != pulse.Id || Convert.ToHexStringLower(publicDraw.GetBytes(32)) != first)
+{
+    Console.Error.WriteLine("Public draw: the draw differs from the recomputed one.");
+    return 1;
+}
+
 Console.WriteLine("AotSmoke: OK");
 return 0;
