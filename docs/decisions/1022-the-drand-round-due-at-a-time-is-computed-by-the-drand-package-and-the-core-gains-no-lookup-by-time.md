@@ -35,7 +35,8 @@ The drand package computes the round due at a time, and the calls that fetch a r
   between two rounds is the earlier, as both drand clients answer.
 - **A time before genesis** throws `ArgumentOutOfRangeException`: no round was due then, and round 1, which the Go
   client answers, was published after it.
-- **A time in the future** is the round that will be due then, so a draw can commit to a round by its time. A fetch of
+- **A time in the future** is the round that will be due then, so a draw can commit to a round by its time
+  ([ADR-1004](1004-reproducible-draws-are-a-versioned-specified-algorithm-and-never-a-secure-random.md)). A fetch of
   it answers `PulseNotFound` until the relays publish it.
 - **`TimeOf`** throws `ArgumentOutOfRangeException` for a round below 1, or past the last round whose time
   `DateTimeOffset` can hold.
