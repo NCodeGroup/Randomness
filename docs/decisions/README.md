@@ -88,3 +88,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1018](1018-the-documentation-site-is-published-to-github-pages-from-the-default-branch.md) | The documentation site is published to GitHub Pages from the default branch | Accepted |
 | [1019](1019-the-documentation-site-is-served-at-randomness-ncode-io.md) | The documentation site is served at randomness.ncode.io | Accepted |
 | [1020](1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md) | drand's default chain is a beacon of its own beside quicknet, and evmnet is left out (amends 1010, 1013) | Accepted |
+| [1021](1021-drand-relays-are-tried-in-order-and-any-answer-short-of-a-verified-round-moves-to-the-next.md) | drand relays are tried in order, and any answer short of a verified round moves to the next | Accepted |
