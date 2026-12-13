@@ -9,9 +9,10 @@
     Covers data whose every link shows its record's title; a title that is not the record's; a link whose text shows
     another number than its record's; a link to a record that does not exist; an adr written as the bare number; a
     beacon without an adr; a record whose first line is not its heading; a record whose heading shows another number
-    than its file name; no data file; and data with no beacon. Each fixture is a folder under the temp path, not a
-    repository, that holds two records and the data. Each case checks the exit code and every line the check prints.
-    Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
+    than its file name; a record with CRLF line endings, which passes; no data file; and data with no beacon. Each
+    fixture is a folder under the temp path, not a repository, that holds two records and the data. Each case checks
+    the exit code and every line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before
+    the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-BeaconDecisions.ps1'
@@ -29,19 +30,21 @@ function Beacon([string]$Id, [AllowNull()][string]$Adr) {
 }
 
 # $Beacons is the data's beacons, or $null for no data file. The fixture holds the record $first, titled
-# 'CURBy pulses are checked', and the record $second, whose first line is $SecondHeading.
+# 'CURBy pulses are checked', and the record $second, whose first line is $SecondHeading and whose every line ends
+# with $SecondLineEnding.
 function Invoke-Case {
     param(
         [string]$Name,
         [Collections.IDictionary[]]$Beacons,
         [string[]]$Problems = @(),
-        [string]$SecondHeading = '# 1010. drand rounds are checked'
+        [string]$SecondHeading = '# 1010. drand rounds are checked',
+        [string]$SecondLineEnding = "`n"
     )
     $root = Join-Path ([IO.Path]::GetTempPath()) "beacon-decisions-test-$([guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path (Join-Path $root 'docs/decisions') -Force | Out-Null
     try {
         [IO.File]::WriteAllText((Join-Path $root "docs/decisions/$first"), "# 1003. CURBy pulses are checked`n`nText.`n", $utf8)
-        [IO.File]::WriteAllText((Join-Path $root "docs/decisions/$second"), "$SecondHeading`n`nText.`n", $utf8)
+        [IO.File]::WriteAllText((Join-Path $root "docs/decisions/$second"), (@($SecondHeading, '', 'Text.', '') -join $SecondLineEnding), $utf8)
         if ($null -ne $Beacons) {
             $data = Join-Path $root $dataPath
             New-Item -ItemType Directory -Path (Split-Path -Parent $data) -Force | Out-Null
@@ -86,6 +89,7 @@ Invoke-Case 'a record without its heading' -Beacons $curby, $drand -SecondHeadin
     -Problems "Beacon decisions: docs/decisions/$second does not start with its heading, '# 1010. <title>'"
 Invoke-Case 'a heading with another number than its record''s' -Beacons $curby, $drand -SecondHeading '# 1011. drand rounds are checked' `
     -Problems "Beacon decisions: docs/decisions/$second does not start with its heading, '# 1010. <title>'"
+Invoke-Case 'a record with CRLF line endings' -Beacons $curby, $drand -SecondLineEnding "`r`n"
 Invoke-Case 'no data file' -Beacons $null -Problems "Beacon decisions: $dataPath does not exist"
 Invoke-Case 'no beacon' -Beacons @() -Problems "Beacon decisions: $dataPath holds no beacon"
 # Every case passed. The last one left the check's exit code, 1, in $LASTEXITCODE, which a caller may read.
