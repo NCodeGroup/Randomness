@@ -8,10 +8,10 @@
 .DESCRIPTION
     Covers data whose every link shows its record's title; a title that is not the record's; a link whose text shows
     another number than its record's; a link to a record that does not exist; an adr written as the bare number; a
-    beacon without an adr; a record whose first line is not its heading; no data file; and data with no beacon. Each
-    fixture is a folder under the temp path, not a repository, that holds two records and the data. Each case checks
-    the exit code and every line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before
-    the check.
+    beacon without an adr; a record whose first line is not its heading; a record whose heading shows another number
+    than its file name; no data file; and data with no beacon. Each fixture is a folder under the temp path, not a
+    repository, that holds two records and the data. Each case checks the exit code and every line the check prints.
+    Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-BeaconDecisions.ps1'
@@ -83,6 +83,8 @@ Invoke-Case 'the bare number' -Beacons (Beacon 'curby' "[ADR-1003]($web/$first)"
 Invoke-Case 'a beacon without an adr' -Beacons $curby, (Beacon 'drand' $null) `
     -Problems "Beacon decisions: beacon drand has no adr written [ADR-<number>: <title>](<the record's URL on main>)"
 Invoke-Case 'a record without its heading' -Beacons $curby, $drand -SecondHeading 'drand rounds are checked' `
+    -Problems "Beacon decisions: docs/decisions/$second does not start with its heading, '# 1010. <title>'"
+Invoke-Case 'a heading with another number than its record''s' -Beacons $curby, $drand -SecondHeading '# 1011. drand rounds are checked' `
     -Problems "Beacon decisions: docs/decisions/$second does not start with its heading, '# 1010. <title>'"
 Invoke-Case 'no data file' -Beacons $null -Problems "Beacon decisions: $dataPath does not exist"
 Invoke-Case 'no beacon' -Beacons @() -Problems "Beacon decisions: $dataPath holds no beacon"
