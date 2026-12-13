@@ -84,6 +84,7 @@ records the choice.
 - [Check a draw](https://randomness.ncode.io/guides/check-a-draw/): recompute a published draw from saved documents
 - [Beacon reference](https://randomness.ncode.io/reference/beacons/): what each beacon publishes and how it is verified
 - [Configuration reference](https://randomness.ncode.io/reference/configuration/): every setting, including `RandomnessBeacons:Drand`
+- [Publish with trimming or native AOT](https://randomness.ncode.io/guides/publish-with-native-aot/): the package is trim and AOT compatible, and a smoke application published with `PublishAot` proves it
 - [Documentation site](https://randomness.ncode.io/)
 - [Reproducible draws](https://github.com/NCodeGroup/Randomness/blob/main/docs/draws.md): the procedure and the exact algorithm
 - [Changelog](https://github.com/NCodeGroup/Randomness/blob/main/CHANGELOG.md)
