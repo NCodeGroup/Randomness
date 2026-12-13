@@ -36,6 +36,10 @@ An implementation:
    vendor's own identifiers, so a draw can be recomputed from them ([draws.md](draws.md)); `Round` increases within a
    chain; `Randomness` is at least 32 bytes.
 6. **Is a thread-safe singleton.** Cache what never changes, such as a verified chain or key, and nothing per caller.
+7. **Is trim and AOT compatible.** The package sets `IsTrimmable` and `IsAotCompatible`, fixes each finding in code,
+   and binds its options with the configuration binding source generator (`EnableConfigurationBindingGenerator`), as
+   the shipped adapters do
+   ([ADR-1020](decisions/1020-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 
 Ship an offline verifier beside the beacon: a public sealed class whose constructor pins the anchor the beacon pins,
 and whose `Verify` takes the documents the beacon fetches for a round, as the vendor serves them, makes the beacon's
