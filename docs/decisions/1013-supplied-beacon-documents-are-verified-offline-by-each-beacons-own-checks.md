@@ -1,6 +1,6 @@
 # 1013. Supplied beacon documents are verified offline by each beacon's own checks
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1020)
 - **Date:** 2026-11-25
 - **Deciders:** NCode Group maintainers
 
