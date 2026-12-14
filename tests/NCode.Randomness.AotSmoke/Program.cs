@@ -11,6 +11,7 @@ using NCode.Randomness.Drand;
 using NCode.Randomness.Nist;
 using Recorded;
 
+const long curbyRoundNumber = 1620423;
 const long drandRoundNumber = 34271222;
 var drandDocumentName = $"public-{drandRoundNumber}.json";
 var certificateId = NistDefaults.CertificateIds[0];
@@ -18,7 +19,7 @@ var settings = new Dictionary<string, string?>
 {
     ["Randomness:Mode"] = "Offline",
     ["Randomness:RefreshInterval"] = "00:00:30",
-    ["Randomness:MaxPulseAgeByBeacon:curby"] = "00:20:00",
+    [$"Randomness:MaxPulseAgeByBeacon:{CurbyDefaults.BeaconName}"] = "00:20:00",
     ["RandomnessBeacons:Curby:MaxResponseBytes"] = "131072",
     ["RandomnessBeacons:Nist:MaxResponseBytes"] = "32768",
     ["RandomnessBeacons:Nist:CertificateIds:0"] = certificateId,
@@ -50,7 +51,7 @@ var drand = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
 if (
     randomness.Mode != BeaconMode.Offline
     || randomness.RefreshInterval != TimeSpan.FromSeconds(30)
-    || randomness.MaxPulseAgeByBeacon["curby"] != TimeSpan.FromMinutes(20)
+    || randomness.MaxPulseAgeByBeacon[CurbyDefaults.BeaconName] != TimeSpan.FromMinutes(20)
     || curby.MaxResponseBytes != 131072
     || nist.MaxResponseBytes != 32768
     || !nist.CertificateIds.SequenceEqual([certificateId])
@@ -120,8 +121,8 @@ if (!keyIsSet || roll is < 1 or > 6 || token.Version != 4 || !deckIsPermutation)
 
 const string context = "example-raffle-2026-11-25";
 var curbyChain = RecordedDocuments.Curby("chain.json");
-var curbyPulseJson = RecordedDocuments.Curby("pulse-1620423.json");
-var curbyPredecessorJson = RecordedDocuments.Curby("pulse-1620422.json");
+var curbyPulseJson = RecordedDocuments.Curby($"pulse-{curbyRoundNumber}.json");
+var curbyPredecessorJson = RecordedDocuments.Curby($"pulse-{curbyRoundNumber - 1}.json");
 var pulse = new CurbyPulseVerifier().Verify(curbyChain, curbyPulseJson, curbyPredecessorJson);
 using var draw = VerifiableRandom.Create(pulse, context);
 var drawBytes = draw.GetBytes(32);
@@ -175,7 +176,12 @@ var draws = new ServiceCollection();
 draws.AddRandomness().AddBeacon<RecordedCurbyBeacon>();
 await using var drawProvider = draws.BuildServiceProvider();
 var factory = drawProvider.GetRequiredService<IVerifiableRandomFactory>();
-using var publicDraw = await factory.CreateAsync("curby", 1620423, context, CancellationToken.None);
+using var publicDraw = await factory.CreateAsync(
+    CurbyDefaults.BeaconName,
+    curbyRoundNumber,
+    context,
+    CancellationToken.None
+);
 var publicBytes = publicDraw.GetBytes(32);
 var publicFirst = Convert.ToHexStringLower(publicBytes);
 if (publicDraw.Pulse.Id != pulse.Id || publicFirst != first)
