@@ -120,6 +120,41 @@ public class G2HashToCurveTests
         Assert.Equal(yc1, actualYc1);
     }
 
+    // u = 0 makes tv1 zero, the exceptional case of RFC 9380 section 6.6.2. The expected point, map_to_curve(0) with
+    // its cofactor cleared, comes from @noble/curves 2.4.0, whose hashToCurve gives RFC 9380 J.10.1's P for msg "": node
+    // --input-type=module -e "import { bls12_381 } from '@noble/curves/bls12-381.js'; const p =
+    // bls12_381.G2.mapToCurve([0n, 0n]).toAffine(); for (const v of [p.x.c0, p.x.c1, p.y.c0, p.y.c1])
+    // console.log(v.toString(16).padStart(96, '0'));"
+    [Fact]
+    public void MapToCurve_WithZero_ClearsToTheReferencePoint()
+    {
+        var point = G2HashToCurve.MapToCurve(Fp2.Zero);
+        var projective = new G2Projective(point);
+        var cleared = projective.ClearCofactor();
+        var affine = new G2Affine(cleared);
+        var xc0 = Hex(affine.X.C0);
+        var xc1 = Hex(affine.X.C1);
+        var yc0 = Hex(affine.Y.C0);
+        var yc1 = Hex(affine.Y.C1);
+
+        Assert.Equal(
+            "018320896ec9eef9d5e619848dc29ce266f413d02dd31d9b9d44ec0c79cd61f18b075ddba6d7bd20b7ff27a4b324bfce",
+            xc0
+        );
+        Assert.Equal(
+            "0a67d12118b5a35bb02d2e86b3ebfa7e23410db93de39fb06d7025fa95e96ffa428a7a27c3ae4dd4b40bd251ac658892",
+            xc1
+        );
+        Assert.Equal(
+            "0260e03644d1a2c321256b3246bad2b895cad13890cbe6f85df55106a0d334604fb143c7a042d878006271865bc35941",
+            yc0
+        );
+        Assert.Equal(
+            "04c69777a43f0bda07679d5805e63f18cf4e0e7c6112ac7f70266d199b4f76ae27c6269a3ceebdae30806e9a76aadf5c",
+            yc1
+        );
+    }
+
     #endregion
 
     #region Hash Tests
