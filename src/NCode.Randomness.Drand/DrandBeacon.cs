@@ -79,7 +79,8 @@ internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessB
                     .ConfigureAwait(false);
                 if (document is null)
                 {
-                    failures.Add(NotServed(relay, round));
+                    var notServed = NotServed(relay, round);
+                    failures.Add(notServed);
                     continue;
                 }
 

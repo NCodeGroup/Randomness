@@ -20,6 +20,20 @@ public sealed class DrandBeaconTests : IDisposable
 
     private const string SecondRelay = "https://relay-2.example/";
 
+    private const string ChainPath = $"{DrandDefaults.ChainHash}/public/";
+
+    private const string FirstLatest = $"{FirstRelay}{ChainPath}latest";
+
+    private const string SecondLatest = $"{SecondRelay}{ChainPath}latest";
+
+    private const string FirstRound = $"{FirstRelay}{ChainPath}1000";
+
+    private const string SecondRound = $"{SecondRelay}{ChainPath}1000";
+
+    private const string FirstUnpublished = $"{FirstRelay}{ChainPath}99999999";
+
+    private const string SecondUnpublished = $"{SecondRelay}{ChainPath}99999999";
+
     private static string QuicknetPath { get; } = $"/{DrandDefaults.ChainHash}/public/";
 
     private StubDrandServer Server { get; } = new();
@@ -112,7 +126,8 @@ public sealed class DrandBeaconTests : IDisposable
         );
 
         var relays = Assert.IsType<AggregateException>(exception.InnerException);
-        var failure = Assert.IsType<BeaconException>(Assert.Single(relays.InnerExceptions));
+        var single = Assert.Single(relays.InnerExceptions);
+        var failure = Assert.IsType<BeaconException>(single);
         Assert.IsType<HttpRequestException>(failure.InnerException);
     }
 
@@ -223,7 +238,8 @@ public sealed class DrandBeaconTests : IDisposable
 
         Assert.Contains("cannot be read", exception.Message, StringComparison.Ordinal);
         var relays = Assert.IsType<AggregateException>(exception.InnerException);
-        var failure = Assert.IsType<BeaconException>(Assert.Single(relays.InnerExceptions));
+        var single = Assert.Single(relays.InnerExceptions);
+        var failure = Assert.IsType<BeaconException>(single);
         Assert.Same(boom, failure.InnerException);
     }
 
@@ -242,7 +258,8 @@ public sealed class DrandBeaconTests : IDisposable
         );
 
         var relays = Assert.IsType<AggregateException>(exception.InnerException);
-        var failure = Assert.IsType<BeaconException>(Assert.Single(relays.InnerExceptions));
+        var single = Assert.Single(relays.InnerExceptions);
+        var failure = Assert.IsType<BeaconException>(single);
         Assert.Same(corrupt, failure.InnerException);
     }
 
@@ -265,14 +282,14 @@ public sealed class DrandBeaconTests : IDisposable
     {
         UseTwoRelays();
         var json = DrandFixtures.Round(DrandFixtures.LatestRound);
-        Server.Fail(AddressOf(FirstRelay, "latest"), new HttpRequestException("refused"));
-        Server.Serve(AddressOf(SecondRelay, "latest"), json);
+        Server.Fail(FirstLatest, new HttpRequestException("refused"));
+        Server.Serve(SecondLatest, json);
         var beacon = Create();
 
         var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
 
         var randomness = Convert.ToHexStringLower(pulse.Randomness);
-        string[] expected = [AddressOf(FirstRelay, "latest"), AddressOf(SecondRelay, "latest")];
+        string[] expected = [FirstLatest, SecondLatest];
         Assert.Equal(DrandFixtures.LatestRound, pulse.Round);
         Assert.Equal(DrandFixtures.LatestRandomness, randomness);
         Assert.Equal(expected, Server.Addresses);
@@ -283,8 +300,9 @@ public sealed class DrandBeaconTests : IDisposable
     {
         UseTwoRelays();
         var json = DrandFixtures.Round(DrandFixtures.LatestRound);
-        Server.Serve(AddressOf(FirstRelay, "latest"), DrandTestChain.Json(5));
-        Server.Serve(AddressOf(SecondRelay, "latest"), json);
+        var forged = DrandTestChain.Json(5);
+        Server.Serve(FirstLatest, forged);
+        Server.Serve(SecondLatest, json);
         var beacon = Create();
 
         var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
@@ -298,8 +316,9 @@ public sealed class DrandBeaconTests : IDisposable
     public async Task GetLatestPulseAsync_WhenTheOnlyRoundServedIsForged_IsInvalidNamingItsRelay()
     {
         UseTwoRelays();
-        Server.Answer(AddressOf(FirstRelay, "latest"), HttpStatusCode.ServiceUnavailable);
-        Server.Serve(AddressOf(SecondRelay, "latest"), DrandTestChain.Json(5));
+        var forged = DrandTestChain.Json(5);
+        Server.Answer(FirstLatest, HttpStatusCode.ServiceUnavailable);
+        Server.Serve(SecondLatest, forged);
         var beacon = Create();
 
         var exception = await BeaconAssert.AssertBeaconErrorAsync(
@@ -310,9 +329,8 @@ public sealed class DrandBeaconTests : IDisposable
         );
 
         var relays = Assert.IsType<AggregateException>(exception.InnerException);
-        var errors = relays.InnerExceptions.Select(static failure =>
-            Assert.IsType<BeaconException>(failure).Error
-        );
+        var failures = relays.InnerExceptions.Cast<BeaconException>();
+        var errors = failures.Select(static failure => failure.Error);
         Assert.Contains(SecondRelay, exception.Message, StringComparison.Ordinal);
         Assert.Contains("does not verify", exception.Message, StringComparison.Ordinal);
         Assert.Equal([BeaconError.Unavailable, BeaconError.InvalidPulse], errors);
@@ -322,8 +340,8 @@ public sealed class DrandBeaconTests : IDisposable
     public async Task GetLatestPulseAsync_WhenEveryRelayIsDown_IsUnavailable()
     {
         UseTwoRelays();
-        Server.Answer(AddressOf(FirstRelay, "latest"), HttpStatusCode.ServiceUnavailable);
-        Server.Fail(AddressOf(SecondRelay, "latest"), new TaskCanceledException("timeout"));
+        Server.Answer(FirstLatest, HttpStatusCode.ServiceUnavailable);
+        Server.Fail(SecondLatest, new TaskCanceledException("timeout"));
         var beacon = Create();
 
         var exception = await BeaconAssert.AssertBeaconErrorAsync(
@@ -352,10 +370,10 @@ public sealed class DrandBeaconTests : IDisposable
 
         string[] expected =
         [
-            AddressOf("https://api.drand.sh/", "latest"),
-            AddressOf("https://api2.drand.sh/", "latest"),
-            AddressOf("https://api3.drand.sh/", "latest"),
-            AddressOf("https://drand.cloudflare.com/", "latest"),
+            $"https://api.drand.sh/{ChainPath}latest",
+            $"https://api2.drand.sh/{ChainPath}latest",
+            $"https://api3.drand.sh/{ChainPath}latest",
+            $"https://drand.cloudflare.com/{ChainPath}latest",
         ];
         Assert.Equal(expected, Server.Addresses);
     }
@@ -365,22 +383,20 @@ public sealed class DrandBeaconTests : IDisposable
     {
         UseTwoRelays();
         using var cancellation = new CancellationTokenSource();
-        Server.Respond(AddressOf(FirstRelay, "latest"), () =>
+        var json = DrandFixtures.Round(DrandFixtures.LatestRound);
+        Server.Respond(FirstLatest, () =>
         {
             cancellation.Cancel();
             throw new OperationCanceledException(cancellation.Token);
         });
-        Server.Serve(
-            AddressOf(SecondRelay, "latest"),
-            DrandFixtures.Round(DrandFixtures.LatestRound)
-        );
+        Server.Serve(SecondLatest, json);
         var beacon = Create();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
             await beacon.GetLatestPulseAsync(cancellation.Token)
         );
 
-        Assert.Equal([AddressOf(FirstRelay, "latest")], Server.Addresses);
+        Assert.Equal([FirstLatest], Server.Addresses);
     }
 
     #endregion
@@ -483,14 +499,15 @@ public sealed class DrandBeaconTests : IDisposable
     )
     {
         UseTwoRelays();
-        Server.Answer(AddressOf(FirstRelay, "1000"), status);
-        Server.Serve(AddressOf(SecondRelay, "1000"), DrandFixtures.Round(1000));
+        var json = DrandFixtures.Round(1000);
+        Server.Answer(FirstRound, status);
+        Server.Serve(SecondRound, json);
         var beacon = Create();
 
         var pulse = await beacon.GetPulseAsync(1000, CancellationToken.None);
 
         var randomness = Convert.ToHexStringLower(pulse.Randomness);
-        string[] expected = [AddressOf(FirstRelay, "1000"), AddressOf(SecondRelay, "1000")];
+        string[] expected = [FirstRound, SecondRound];
         Assert.Equal(1000, pulse.Round);
         Assert.Equal(DrandFixtures.FirstRandomness, randomness);
         Assert.Equal(expected, Server.Addresses);
@@ -501,8 +518,9 @@ public sealed class DrandBeaconTests : IDisposable
     {
         UseTwoRelays();
         var other = DrandFixtures.Round(DrandFixtures.LatestRound);
-        Server.Serve(AddressOf(FirstRelay, "1000"), other);
-        Server.Serve(AddressOf(SecondRelay, "1000"), DrandFixtures.Round(1000));
+        var json = DrandFixtures.Round(1000);
+        Server.Serve(FirstRound, other);
+        Server.Serve(SecondRound, json);
         var beacon = Create();
 
         var pulse = await beacon.GetPulseAsync(1000, CancellationToken.None);
@@ -516,8 +534,8 @@ public sealed class DrandBeaconTests : IDisposable
     public async Task GetPulseAsync_WhenNoRelayHasPublishedTheRound_IsNotFound()
     {
         UseTwoRelays();
-        Server.Answer(AddressOf(FirstRelay, "99999999"), TooEarly);
-        Server.Answer(AddressOf(SecondRelay, "99999999"), HttpStatusCode.NotFound);
+        Server.Answer(FirstUnpublished, TooEarly);
+        Server.Answer(SecondUnpublished, HttpStatusCode.NotFound);
         var beacon = Create();
 
         var exception = await BeaconAssert.AssertBeaconErrorAsync(
@@ -535,8 +553,8 @@ public sealed class DrandBeaconTests : IDisposable
     public async Task GetPulseAsync_WhenARelayIsDownAndNoneHasTheRound_IsUnavailable()
     {
         UseTwoRelays();
-        Server.Answer(AddressOf(FirstRelay, "99999999"), HttpStatusCode.ServiceUnavailable);
-        Server.Answer(AddressOf(SecondRelay, "99999999"), HttpStatusCode.NotFound);
+        Server.Answer(FirstUnpublished, HttpStatusCode.ServiceUnavailable);
+        Server.Answer(SecondUnpublished, HttpStatusCode.NotFound);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(
@@ -548,9 +566,6 @@ public sealed class DrandBeaconTests : IDisposable
     }
 
     #endregion
-
-    private static string AddressOf(string relay, string selector) =>
-        $"{relay}{DrandDefaults.ChainHash}/public/{selector}";
 
     private void UseTwoRelays()
     {
