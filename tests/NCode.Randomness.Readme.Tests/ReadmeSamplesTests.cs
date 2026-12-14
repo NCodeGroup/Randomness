@@ -118,10 +118,12 @@ public sealed class ReadmeSamplesTests
     [Fact]
     public async Task WithoutDependencyInjectionSample_Runs()
     {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Randomness:Mode"] = "Offline",
+        };
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(
-                new Dictionary<string, string?> { ["Randomness:Mode"] = "Offline" }
-            )
+            .AddInMemoryCollection(settings)
             .Build();
         var cancellationToken = CancellationToken.None;
 

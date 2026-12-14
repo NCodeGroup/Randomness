@@ -134,7 +134,8 @@ public sealed class DrandBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenTheConnectionFails_IsUnavailable()
     {
-        Server.Fail(QuicknetPath + "latest", new HttpRequestException("connection refused"));
+        var connectionFailure = new HttpRequestException("connection refused");
+        Server.Fail(QuicknetPath + "latest", connectionFailure);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(
@@ -148,7 +149,8 @@ public sealed class DrandBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenTheRequestTimesOut_IsUnavailable()
     {
-        Server.Fail(QuicknetPath + "latest", new TaskCanceledException("timeout"));
+        var timeout = new TaskCanceledException("timeout");
+        Server.Fail(QuicknetPath + "latest", timeout);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(
@@ -162,7 +164,8 @@ public sealed class DrandBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenTheCircuitIsOpen_IsUnavailable()
     {
-        Server.Fail(QuicknetPath + "latest", new BrokenCircuitException("open"));
+        var openCircuit = new BrokenCircuitException("open");
+        Server.Fail(QuicknetPath + "latest", openCircuit);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(
@@ -282,7 +285,8 @@ public sealed class DrandBeaconTests : IDisposable
     {
         UseTwoRelays();
         var json = DrandFixtures.Round(DrandFixtures.LatestRound);
-        Server.Fail(FirstLatest, new HttpRequestException("refused"));
+        var refused = new HttpRequestException("refused");
+        Server.Fail(FirstLatest, refused);
         Server.Serve(SecondLatest, json);
         var beacon = Create();
 
@@ -527,7 +531,8 @@ public sealed class DrandBeaconTests : IDisposable
     {
         UseTwoRelays();
         var json = DrandFixtures.Round(1000);
-        Server.Fail(FirstRound, new HttpRequestException("refused"));
+        var refused = new HttpRequestException("refused");
+        Server.Fail(FirstRound, refused);
         Server.Serve(SecondRound, json);
         var beacon = Create();
 
