@@ -20,7 +20,8 @@ public sealed class DrandBeaconTests : IDisposable
 
     private StubDrandServer Server { get; } = new();
 
-    private DrandBeaconOptions Options { get; } = new();
+    // One relay, so a test of how the beacon treats an answer sees that answer alone.
+    private DrandBeaconOptions Options { get; } = new() { Mirrors = [] };
 
     public void Dispose() => Server.Dispose();
 
@@ -106,7 +107,9 @@ public sealed class DrandBeaconTests : IDisposable
             CancellationToken.None
         );
 
-        Assert.IsType<HttpRequestException>(exception.InnerException);
+        var relays = Assert.IsType<AggregateException>(exception.InnerException);
+        var failure = Assert.IsType<BeaconException>(Assert.Single(relays.InnerExceptions));
+        Assert.IsType<HttpRequestException>(failure.InnerException);
     }
 
     [Fact]
@@ -215,7 +218,9 @@ public sealed class DrandBeaconTests : IDisposable
         );
 
         Assert.Contains("cannot be read", exception.Message, StringComparison.Ordinal);
-        Assert.Same(boom, exception.InnerException);
+        var relays = Assert.IsType<AggregateException>(exception.InnerException);
+        var failure = Assert.IsType<BeaconException>(Assert.Single(relays.InnerExceptions));
+        Assert.Same(boom, failure.InnerException);
     }
 
     [Fact]
@@ -232,7 +237,9 @@ public sealed class DrandBeaconTests : IDisposable
             CancellationToken.None
         );
 
-        Assert.Same(corrupt, exception.InnerException);
+        var relays = Assert.IsType<AggregateException>(exception.InnerException);
+        var failure = Assert.IsType<BeaconException>(Assert.Single(relays.InnerExceptions));
+        Assert.Same(corrupt, failure.InnerException);
     }
 
     [Fact]
