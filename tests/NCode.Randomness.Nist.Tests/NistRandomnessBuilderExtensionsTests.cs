@@ -21,9 +21,8 @@ public class NistRandomnessBuilderExtensionsTests
     {
         var services = new ServiceCollection();
         services.AddRandomness().AddNistBeacon().AddNistBeacon();
-        await using var provider = services.BuildServiceProvider(
-            new ServiceProviderOptions { ValidateOnBuild = true }
-        );
+        var providerOptions = new ServiceProviderOptions { ValidateOnBuild = true };
+        await using var provider = services.BuildServiceProvider(providerOptions);
 
         var beacons = provider.GetServices<IRandomnessBeacon>();
         var beacon = Assert.Single(beacons);
@@ -129,7 +128,8 @@ public class NistRandomnessBuilderExtensionsTests
     [Fact]
     public async Task AddNistBeacon_WithInvalidOptions_FailsTheHostAtStart()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
             .AddNistBeacon(options => options.BaseAddress = new Uri("http://beacon.nist.gov/"));
@@ -151,7 +151,8 @@ public class NistRandomnessBuilderExtensionsTests
     {
         KeyValuePair<string, string?>[] entries = [KeyValuePair.Create("Unknown", (string?)"1")];
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
             .AddNistBeacon(configuration);
@@ -183,7 +184,8 @@ public class NistRandomnessBuilderExtensionsTests
         )
         {
             Requests++;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            return Task.FromResult(response);
         }
     }
 }

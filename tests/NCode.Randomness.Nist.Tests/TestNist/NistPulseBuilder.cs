@@ -48,10 +48,12 @@ internal sealed record NistPulseBuilder
     private static JsonElement Parse(JsonNode node)
     {
         var json = node.ToJsonString();
-        return JsonElement.Parse(
-            json,
-            new JsonDocumentOptions { MaxDepth = 16, AllowDuplicateProperties = false }
-        );
+        var documentOptions = new JsonDocumentOptions
+        {
+            MaxDepth = 16,
+            AllowDuplicateProperties = false,
+        };
+        return JsonElement.Parse(json, documentOptions);
     }
 
     public long ChainIndex { get; init; } = 2;
@@ -104,17 +106,18 @@ internal sealed record NistPulseBuilder
             };
         }
 
-        pulse["listValues"] = new JsonArray(
-            new JsonObject { ["type"] = "previous", ["value"] = Convert.ToHexString(Previous) },
-            new JsonObject { ["type"] = "hour", ["value"] = zeros }
-        );
+        var previousHex = Convert.ToHexString(Previous);
+        var previousValue = new JsonObject { ["type"] = "previous", ["value"] = previousHex };
+        var hourValue = new JsonObject { ["type"] = "hour", ["value"] = zeros };
+        pulse["listValues"] = new JsonArray(previousValue, hourValue);
         pulse["precommitmentValue"] = Convert.ToHexString(Precommitment);
         pulse["statusCode"] = 0;
         pulse["signatureValue"] = "00";
         pulse["outputValue"] = zeros;
 
         var clone = pulse.DeepClone();
-        var unsignedElement = Parse(new JsonObject { ["pulse"] = clone });
+        var unsignedNode = new JsonObject { ["pulse"] = clone };
+        var unsignedElement = Parse(unsignedNode);
         var unsigned = NistPulse.Parse(unsignedElement);
         var signature = signer.Sign(unsigned.SignedBytes);
         var hashed = new byte[unsigned.SignedBytes.Length + signature.Length];

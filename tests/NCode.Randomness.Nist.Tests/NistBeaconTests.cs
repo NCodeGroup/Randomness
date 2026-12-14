@@ -171,7 +171,8 @@ public sealed class NistBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenTheConnectionFails_IsUnavailable()
     {
-        Server.Fail(PulsePath + "last", new HttpRequestException("connection refused"));
+        var connectionRefused = new HttpRequestException("connection refused");
+        Server.Fail(PulsePath + "last", connectionRefused);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(
@@ -185,7 +186,8 @@ public sealed class NistBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenTheRequestTimesOut_IsUnavailable()
     {
-        Server.Fail(PulsePath + "last", new TaskCanceledException("timeout"));
+        var timeout = new TaskCanceledException("timeout");
+        Server.Fail(PulsePath + "last", timeout);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(
@@ -199,7 +201,8 @@ public sealed class NistBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenTheCircuitIsOpen_IsUnavailable()
     {
-        Server.Fail(PulsePath + "last", new BrokenCircuitException("open"));
+        var circuitOpen = new BrokenCircuitException("open");
+        Server.Fail(PulsePath + "last", circuitOpen);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(

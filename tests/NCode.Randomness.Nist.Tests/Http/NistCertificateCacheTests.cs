@@ -44,7 +44,8 @@ public sealed class NistCertificateCacheTests : IDisposable
 
     private NistCertificateCache Create(NistBeaconOptions? beaconOptions = null)
     {
-        var options = Options.Create(beaconOptions ?? new NistBeaconOptions());
+        var effectiveBeaconOptions = beaconOptions ?? new NistBeaconOptions();
+        var options = Options.Create(effectiveBeaconOptions);
         var api = new NistApi(Server, options);
         var cache = new NistCertificateCache(api, options, Time);
         Disposables.Add(cache);
@@ -105,7 +106,8 @@ public sealed class NistCertificateCacheTests : IDisposable
         ServeCurrent();
         var pem = Encoding.ASCII.GetString(signer.Pem);
         Server.Serve("/beacon/2.0/certificate/" + signer.IdHex, pem, "text/plain");
-        var cache = Create(new NistBeaconOptions { CertificateIds = [signer.IdHex] });
+        var beaconOptions = new NistBeaconOptions { CertificateIds = [signer.IdHex] };
+        var cache = Create(beaconOptions);
         var currentId = Id(NistFixtures.CurrentCertificateId);
 
         var exception = await Assert.ThrowsAsync<NistFormatException>(async () =>
@@ -125,7 +127,8 @@ public sealed class NistCertificateCacheTests : IDisposable
         var pem = Encoding.ASCII.GetString(signer.Pem);
         Server.Serve("/beacon/2.0/certificate/" + signer.IdHex, pem, "text/plain");
         var upperId = signer.IdHex.ToUpperInvariant();
-        var cache = Create(new NistBeaconOptions { CertificateIds = [upperId] });
+        var beaconOptions = new NistBeaconOptions { CertificateIds = [upperId] };
+        var cache = Create(beaconOptions);
 
         var certificate = await cache.GetAsync(signer.Id, CancellationToken.None);
 

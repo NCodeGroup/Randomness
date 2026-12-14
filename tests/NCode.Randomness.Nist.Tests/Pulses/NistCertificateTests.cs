@@ -24,14 +24,10 @@ public class NistCertificateTests
 
         Assert.Equal<byte>(id, certificate.Id);
         Assert.Equal(4096, certificate.Key.KeySize);
-        Assert.Equal(
-            new DateTimeOffset(2026, 10, 21, 0, 0, 0, TimeSpan.Zero),
-            certificate.NotBefore
-        );
-        Assert.Equal(
-            new DateTimeOffset(2027, 3, 20, 23, 59, 59, TimeSpan.Zero),
-            certificate.NotAfter
-        );
+        var expectedNotBefore = new DateTimeOffset(2026, 10, 21, 0, 0, 0, TimeSpan.Zero);
+        Assert.Equal(expectedNotBefore, certificate.NotBefore);
+        var expectedNotAfter = new DateTimeOffset(2027, 3, 20, 23, 59, 59, TimeSpan.Zero);
+        Assert.Equal(expectedNotAfter, certificate.NotAfter);
     }
 
     [Fact]
@@ -111,10 +107,9 @@ public class NistCertificateTests
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest("CN=ec", key, HashAlgorithmName.SHA256);
-        using var certificate = request.CreateSelfSigned(
-            new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero)
-        );
+        var notBefore = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var notAfter = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        using var certificate = request.CreateSelfSigned(notBefore, notAfter);
         var der = certificate.RawData;
         var text = PemEncoding.WriteString("CERTIFICATE", der);
         var pem = Encoding.ASCII.GetBytes(text);

@@ -33,10 +33,12 @@ public class NistPulseTests
         }
 
         var text = node?.ToJsonString() ?? "null";
-        return JsonElement.Parse(
-            text,
-            new JsonDocumentOptions { MaxDepth = 16, AllowDuplicateProperties = false }
-        );
+        var documentOptions = new JsonDocumentOptions
+        {
+            MaxDepth = 16,
+            AllowDuplicateProperties = false,
+        };
+        return JsonElement.Parse(text, documentOptions);
     }
 
     private static JsonNode? Mutate(JsonNode? root, string path, string? json)
@@ -78,10 +80,12 @@ public class NistPulseTests
 
     private static NistPulse ParseBuilt(string json)
     {
-        var document = JsonElement.Parse(
-            json,
-            new JsonDocumentOptions { MaxDepth = 16, AllowDuplicateProperties = false }
-        );
+        var documentOptions = new JsonDocumentOptions
+        {
+            MaxDepth = 16,
+            AllowDuplicateProperties = false,
+        };
+        var document = JsonElement.Parse(json, documentOptions);
         return NistPulse.Parse(document);
     }
 
@@ -325,10 +329,11 @@ public class NistPulseTests
     [Fact]
     public void Verify_WhenLocalRandomValueIsAltered_Throws()
     {
+        var localRandomValue = Hex(HashBytes);
         var document = Document(
             NistFixtures.LatestIndex,
             "pulse.localRandomValue",
-            $"\"{Hex(HashBytes)}\""
+            $"\"{localRandomValue}\""
         );
         var pulse = NistPulse.Parse(document);
         var certificateDer = NistFixtures.Certificate("5b6386e6");
