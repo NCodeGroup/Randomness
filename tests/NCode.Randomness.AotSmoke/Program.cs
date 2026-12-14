@@ -12,6 +12,8 @@ using NCode.Randomness.Nist;
 using Recorded;
 
 const long curbyRoundNumber = 1620423;
+const long quantumRoundNumber = 28297;
+const long nistRoundNumber = 2043331;
 const long drandRoundNumber = 34271222;
 var drandDocumentName = $"public-{drandRoundNumber}.json";
 var certificateId = NistDefaults.CertificateIds[0];
@@ -133,8 +135,8 @@ if (first != "e43e360c9e2b9cd6a094e04a64e65922a3581ba6864da1cb1490244522f9986e")
     return 1;
 }
 
-var quantumRound = RecordedDocuments.CurbyQ("round-28297.json");
-var quantumParameters = RecordedDocuments.CurbyQ("round-28297-params.json");
+var quantumRound = RecordedDocuments.CurbyQ($"round-{quantumRoundNumber}.json");
+var quantumParameters = RecordedDocuments.CurbyQ($"round-{quantumRoundNumber}-params.json");
 IReadOnlyCollection<ReadOnlyMemory<byte>> quantumDocuments =
 [
     RecordedDocuments.CurbyQ("chain.json"),
@@ -150,13 +152,17 @@ var quantum = new CurbyQuantumRoundVerifier().Verify(
     quantumParameters,
     quantumDocuments
 );
-var nistPulseJson = RecordedDocuments.Nist("pulse-2043331.json");
-var nistPredecessorJson = RecordedDocuments.Nist("pulse-2043330.json");
+var nistPulseJson = RecordedDocuments.Nist($"pulse-{nistRoundNumber}.json");
+var nistPredecessorJson = RecordedDocuments.Nist($"pulse-{nistRoundNumber - 1}.json");
 var nistCertificate = RecordedDocuments.Nist("certificate-5b6386e6.pem");
 var nistPulse = new NistPulseVerifier().Verify(nistPulseJson, nistPredecessorJson, nistCertificate);
 var drandRound = RecordedDocuments.Drand(drandDocumentName);
 var drandPulse = new DrandRoundVerifier().Verify(drandRound);
-if (quantum.Round != 28297 || nistPulse.Round != 2043331 || drandPulse.Round != drandRoundNumber)
+if (
+    quantum.Round != quantumRoundNumber
+    || nistPulse.Round != nistRoundNumber
+    || drandPulse.Round != drandRoundNumber
+)
 {
     Console.Error.WriteLine("Verifiers: a verified pulse has the wrong round.");
     return 1;
