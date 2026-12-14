@@ -15,7 +15,9 @@ const long curbyRoundNumber = 1620423;
 const long quantumRoundNumber = 28297;
 const long nistRoundNumber = 2043331;
 const long drandRoundNumber = 34271222;
+const long drandDefaultRoundNumber = 6726183;
 var drandDocumentName = $"public-{drandRoundNumber}.json";
+var drandDefaultDocumentName = $"default-public-{drandDefaultRoundNumber}.json";
 var certificateId = NistDefaults.CertificateIds[0];
 var mirrorAddress = DrandDefaults.Mirrors[0];
 var mirror = new Uri(mirrorAddress);
@@ -43,11 +45,12 @@ services
     .AddCurbyBeacon(curbySection)
     .AddCurbyQuantumBeacon(curbySection)
     .AddNistBeacon(nistSection)
-    .AddDrandBeacon(drandSection);
+    .AddDrandBeacon(drandSection)
+    .AddDrandDefaultChainBeacon(drandSection);
 services
     .AddHttpClient(DrandDefaults.HttpClientName)
     .ConfigurePrimaryHttpMessageHandler(() =>
-        new RecordedDrandHandler(drandDocumentName, primaryHost)
+        new RecordedDrandHandler(drandDocumentName, drandDefaultDocumentName, primaryHost)
     );
 var providerOptions = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
 await using var provider = services.BuildServiceProvider(providerOptions);
@@ -73,7 +76,7 @@ if (
 }
 
 var names = provider.GetServices<IRandomnessBeacon>().Select(beacon => beacon.Name).ToArray();
-string[] expectedNames = ["curby", "curby-q", "nist", "drand"];
+string[] expectedNames = ["curby", "curby-q", "nist", "drand", "drand-default"];
 if (!names.SequenceEqual(expectedNames))
 {
     var joinedNames = string.Join(',', names);
@@ -184,6 +187,23 @@ if (drandRoundAt != drandRoundNumber || DrandRounds.TimeOf(drandRoundAt) != dran
     return 1;
 }
 
+var drandDefaultRound = RecordedDocuments.Drand(drandDefaultDocumentName);
+var drandDefaultVerifier = new DrandRoundVerifier(DrandDefaultChain.ChainHash);
+var drandDefaultPulse = drandDefaultVerifier.Verify(drandDefaultRound);
+var drandDefaultAfterDue = drandDefaultPulse.Timestamp.AddSeconds(1);
+var drandDefaultRoundAt = DrandRounds.RoundAt(DrandDefaultChain.ChainHash, drandDefaultAfterDue);
+var drandDefaultDue = DrandRounds.TimeOf(DrandDefaultChain.ChainHash, drandDefaultRoundAt);
+if (
+    drandDefaultPulse.Beacon != DrandDefaultChain.BeaconName
+    || drandDefaultPulse.Round != drandDefaultRoundNumber
+    || drandDefaultRoundAt != drandDefaultRoundNumber
+    || drandDefaultDue != drandDefaultPulse.Timestamp
+)
+{
+    Console.Error.WriteLine("Drand default chain: the verified round or its time is wrong.");
+    return 1;
+}
+
 var drandBeacon = provider
     .GetServices<IRandomnessBeacon>()
     .Single(beacon => beacon.Name == DrandDefaults.BeaconName);
@@ -191,6 +211,19 @@ var fetched = await drandBeacon.GetPulseAsync(drandRoundNumber, CancellationToke
 if (fetched.Round != drandRoundNumber || fetched.Id != drandPulse.Id)
 {
     Console.Error.WriteLine("Drand fetch: the beacon did not return the round from the mirror.");
+    return 1;
+}
+
+var drandDefaultBeacon = provider
+    .GetServices<IRandomnessBeacon>()
+    .Single(beacon => beacon.Name == DrandDefaultChain.BeaconName);
+var fetchedDefault = await drandDefaultBeacon.GetPulseAsync(
+    drandDefaultRoundNumber,
+    CancellationToken.None
+);
+if (fetchedDefault.Round != drandDefaultRoundNumber || fetchedDefault.Id != drandDefaultPulse.Id)
+{
+    Console.Error.WriteLine("Drand default chain fetch: the beacon did not return the round.");
     return 1;
 }
 
