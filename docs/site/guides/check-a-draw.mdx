@@ -55,7 +55,7 @@ The CURBy chain is at `https://api.entwine.me/chains/<chain>`, its pulse at `...
 
 ## drand
 
-`DrandRoundVerifier`, in `NCode.Randomness.Drand`, takes the round. The quicknet chain's key is a constant, so it needs no chain document.
+`DrandRoundVerifier`, in `NCode.Randomness.Drand`, takes the round. Each chain's key is a constant, so it needs no chain document. The parameterless constructor pins the quicknet chain; for a draw over drand's default chain, `drand-default`, construct it with the chain the pulse names, `new DrandRoundVerifier(DrandDefaultChain.ChainHash)`.
 
 ```cs snippet=DrandVerify
 ```
