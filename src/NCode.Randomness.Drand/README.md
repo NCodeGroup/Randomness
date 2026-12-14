@@ -48,12 +48,23 @@ builder.Services.AddRandomness(randomness).AddDrandBeacon(drand);
 ```
 <!-- endSnippet -->
 
-Settings bind from `RandomnessBeacons:Drand`: `BaseAddress` (default `https://api.drand.sh/`) and `MaxResponseBytes`
-(default 16 KiB; a round is about 200 bytes). The same chain is served by other relays, such as
-`https://api2.drand.sh/`, `https://api3.drand.sh/` and `https://drand.cloudflare.com/`. Because every round is verified
-against the pinned group public key, a mirror can withhold rounds but never forge one. Requests use a named
-`HttpClient`, `DrandDefaults.HttpClientName`, with retries, attempt and total timeouts and a circuit breaker; add a
-proxy or other handlers to it with `services.AddHttpClient(DrandDefaults.HttpClientName)`.
+Settings bind from `RandomnessBeacons:Drand`: `BaseAddress` (default `https://api.drand.sh/`), the relay asked first;
+`Mirrors`, the relays asked after it, in order (unset by default, which stands for `DrandDefaults.Mirrors`:
+`https://api2.drand.sh/`, `https://api3.drand.sh/` and `https://drand.cloudflare.com/`; a list replaces them, and an
+empty one, `"Mirrors": []`, asks `BaseAddress` alone); and `MaxResponseBytes` (default 16 KiB; a round is about 200
+bytes). Each relay is an `https` address ending in `/`, with no user info, query or fragment, and a relay listed twice,
+or equal to `BaseAddress`, is asked once.
+
+The beacon asks the relays one at a time, in order, and returns the first round that verifies: a relay that is down,
+slow, lagging or serving data that fails verification costs one attempt, and the next relay is asked. Because every
+round is verified against the pinned group public key, a relay can withhold rounds but never forge one. When no relay
+serves the round, the beacon reports `InvalidPulse` when a relay served data that fails verification, naming that
+relay, `PulseNotFound` when every relay answered that a round asked by number isn't published yet, and `Unavailable`
+otherwise. Requests use a named `HttpClient`, `DrandDefaults.HttpClientName`, which gives each relay one attempt of 5
+seconds and a circuit breaker of its own; add a proxy or other handlers to it with
+`services.AddHttpClient(DrandDefaults.HttpClientName)`.
+[ADR-1021](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1021-drand-relays-are-tried-in-order-and-any-answer-short-of-a-verified-round-moves-to-the-next.md)
+records the failover.
 
 ## Verifying saved documents
 
