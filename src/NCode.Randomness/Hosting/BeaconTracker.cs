@@ -90,8 +90,11 @@ internal sealed class BeaconTracker : IBeaconStatus
     private TaskCompletionSource FirstPulse { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public ValueTask WaitForPulseAsync(CancellationToken cancellationToken) =>
-        new(FirstPulse.Task.WaitAsync(cancellationToken));
+    public ValueTask WaitForPulseAsync(CancellationToken cancellationToken)
+    {
+        var wait = FirstPulse.Task.WaitAsync(cancellationToken);
+        return new ValueTask(wait);
+    }
 
     public TrackResult Accept(string beacon, BeaconPulse pulse)
     {
@@ -204,7 +207,8 @@ internal sealed class BeaconTracker : IBeaconStatus
             state.Health == BeaconHealth.Unavailable
                 ? Transition.None
                 : Transition.BecameUnavailable;
-        return new TrackResult(PulseOutcomes.For(error), error, transition);
+        var outcome = PulseOutcomes.For(error);
+        return new TrackResult(outcome, error, transition);
     }
 
     private int IndexOf(string beacon) =>

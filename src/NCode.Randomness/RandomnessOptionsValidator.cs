@@ -58,11 +58,12 @@ internal sealed class RandomnessOptionsValidator : IValidateOptions<RandomnessOp
             );
         }
 
+        var minimumRefreshInterval = TimeSpan.FromSeconds(1);
         CheckPeriod(
             failures,
             nameof(options.RefreshInterval),
             options.RefreshInterval,
-            TimeSpan.FromSeconds(1)
+            minimumRefreshInterval
         );
         CheckPeriod(
             failures,
@@ -70,12 +71,8 @@ internal sealed class RandomnessOptionsValidator : IValidateOptions<RandomnessOp
             options.MaxRetryDelay,
             options.RefreshInterval
         );
-        CheckPeriod(
-            failures,
-            nameof(options.FetchTimeout),
-            options.FetchTimeout,
-            TimeSpan.FromMilliseconds(1)
-        );
+        var minimumTimeout = TimeSpan.FromMilliseconds(1);
+        CheckPeriod(failures, nameof(options.FetchTimeout), options.FetchTimeout, minimumTimeout);
         CheckPeriod(failures, nameof(options.MaxPulseAge), options.MaxPulseAge, MinimumPulseAge);
         CheckBeaconLimits(failures, options);
         CheckPeriod(failures, nameof(options.MaxClockSkew), options.MaxClockSkew, TimeSpan.Zero);
@@ -83,13 +80,13 @@ internal sealed class RandomnessOptionsValidator : IValidateOptions<RandomnessOp
             failures,
             nameof(options.InitialPulseTimeout),
             options.InitialPulseTimeout,
-            TimeSpan.FromMilliseconds(1)
+            minimumTimeout
         );
         CheckPeriod(
             failures,
             nameof(options.ReseedInterval),
             options.ReseedInterval,
-            TimeSpan.FromMilliseconds(1)
+            minimumTimeout
         );
         if (options.ReseedAfterBytes < 1)
         {

@@ -53,9 +53,12 @@ public sealed class RandomnessHostBuilder : IRandomnessBuilder
             );
         }
 
-        var provider = Services.BuildServiceProvider(
-            new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
-        );
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        var provider = Services.BuildServiceProvider(providerOptions);
         return await RandomnessHost.StartAsync(provider, cancellationToken).ConfigureAwait(false);
     }
 }
