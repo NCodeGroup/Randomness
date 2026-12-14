@@ -25,7 +25,7 @@ Run from the repository root in PowerShell 7.6 or later.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
-- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): `dotnet tool restore`, the sample keys, README samples, API map, beacon decisions and nested calls checks, each tested offline first, the native AOT script's offline check `./build/Test-TestAot.ps1`, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): `dotnet tool restore`, the sample keys, README samples, API map and nested calls checks, each tested offline first, the native AOT script's offline check `./build/Test-TestAot.ps1`, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 - Native AOT: `./build/Test-Aot.ps1` publishes `tests/NCode.Randomness.AotSmoke` with `PublishAot` and runs it; CI's `aot` job runs it, and the gate doesn't, because it needs the platform's native toolchain (the C++ build tools on Windows, `clang` and `zlib1g-dev` on Linux). The gate runs `./build/Test-TestAot.ps1`, which tests that script with a fake `dotnet` ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md))
 - Samples: `dotnet mdsnippets` copies the README samples from the tests
 - Site: with [NCodeGroup/docs](https://github.com/NCodeGroup/docs) cloned into a folder named `docs` beside the main checkout and set up as its README says, and Node.js on `PATH` at the version its `.node-version` names, `node build/site.mjs build --out <folder>` builds the documentation site from `docs/site/` into a folder outside this repository, `node build/site.mjs check --out <folder>` loads each page of that build at 1440, 1280, 1024 and 390 px and names every element that leaves its content column, and `node build/site.mjs dev` serves it; the launcher finds the toolchain from the main checkout and from a plan's worktree alike, and none of them writes here. A session whose shell has no `node` on `PATH` gets the release the toolchain's `.node-version` names through nvs, such as `. nvs.ps1 use <version>` in the same command as the build or the check, because the Landing section's `prelude` is `none` and the plan's checks run in a fresh shell
@@ -128,9 +128,10 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   `docs/site/_components/data/api-map.json`, lists every line of `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`
   of the four packages in exactly one entry, and `./build/gate.ps1` checks it with `build/Assert-ApiMap.ps1`: a change
   that adds a public member adds its entry. A change to a beacon's checks, cadence or settings updates its entry in
-  `docs/site/_components/data/beacons.json`, whose `adr` links the beacon's decision record as
-  `[ADR-<number>: <title>](<the record on main>)`, with the title from the record's first line, which
-  `./build/gate.ps1` checks with `build/Assert-BeaconDecisions.ps1`.
+  `docs/site/_components/data/beacons.json`, whose `adr` links the beacon's decision record by its number alone, as
+  `[ADR-<number>](<the record on main>)`: the site's build shows the record's title, read from its first line, and
+  fails a link to a record this repository does not have or whose number is not the link's (NCodeGroup/docs
+  `CONTRACT.md` section 7).
 - Tests are hermetic. The live tests against CURBy, NIST and drand run only with `NCODE_RANDOMNESS_LIVE_TESTS=1`:
   `dotnet test tests/NCode.Randomness.Curby.Tests --filter "FullyQualifiedName~CurbyLiveTests"`,
   `dotnet test tests/NCode.Randomness.Nist.Tests --filter "FullyQualifiedName~NistLiveTests"` and
