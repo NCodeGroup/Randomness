@@ -18,9 +18,10 @@
     working tree.
 
     Prints nothing when no argument fails; otherwise prints 'Nested calls: FAILED.' and each problem, and exits 1. Also
-    fails, saying why, when the folder is not the root of a Git repository, a git command fails, git names a file with
-    a quote, which it does for a name that holds a quote or a backslash, or a file does not parse. build/gate.ps1 runs
-    it, after build/Test-AssertNestedCalls.ps1, which tests it.
+    fails, saying why, when the folder does not exist or is not the root of a Git repository, a git command fails,
+    which it shows with what git printed, git names a file with a quote, which it does for a name that holds a quote or
+    a backslash, it finds no C# file to read, or a file does not parse. build/gate.ps1 runs it, after
+    build/Test-AssertNestedCalls.ps1, which tests it.
 .PARAMETER Root
     The repository root; build/Test-AssertNestedCalls.ps1 points it at a fixture repository.
 #>
@@ -33,6 +34,14 @@ function Stop-Check([string]$Reason) {
     'Nested calls: FAILED.'
     "Nested calls: $Reason"
     exit 1
+}
+
+# What git printed to stderr, which 2>&1 merges into its output as error records, on one line: why it failed, in its
+# own words.
+function Get-GitError([object[]]$Printed) {
+    $said = @($Printed | Where-Object { $_ -is [Management.Automation.ErrorRecord] } | ForEach-Object { "$_".Trim() } |
+            Where-Object { $_ })
+    if ($said) { $said -join ' ' } else { 'git printed nothing to say why' }
 }
 
 try { Add-Type -AssemblyName Microsoft.CodeAnalysis, Microsoft.CodeAnalysis.CSharp }
@@ -75,18 +84,28 @@ function Test-HoldsCall([Microsoft.CodeAnalysis.SyntaxNode]$Node) {
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-Check "$Root is not a folder" }
 Push-Location -LiteralPath $Root
 try {
-    $prefix = git rev-parse --show-prefix 2>$null
-    if ($LASTEXITCODE -or $prefix) { Stop-Check "$Root is not the root of a Git repository" }
+    # git's stderr is merged into what it prints, so a failure can say why in git's own words; its output is the
+    # strings among what it printed.
+    $printed = @(git rev-parse --show-prefix 2>&1)
+    if ($LASTEXITCODE) { Stop-Check "$Root is not the root of a Git repository: $(Get-GitError $printed)" }
+    $prefix = $printed | Where-Object { $_ -is [string] }
+    if ($prefix) { Stop-Check "$Root is not the root of a Git repository" }
 
     # Every C# file Git tracks, or neither tracks nor ignores, once each: Git lists a file with a merge conflict once
     # per side.
-    $listed = @(git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.cs')
-    if ($LASTEXITCODE) { Stop-Check 'git ls-files failed' }
+    $printed = @(git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.cs' 2>&1)
+    if ($LASTEXITCODE) { Stop-Check "git ls-files failed: $(Get-GitError $printed)" }
+    $listed = @($printed | Where-Object { $_ -is [string] })
     $found = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($file in $listed) {
         if ($file.StartsWith('"')) { Stop-Check "git ls-files names a file it quotes, ${file}: rename it" }
         # A tracked file deleted from the working tree has no argument left to check.
         if (Test-Path -LiteralPath $file -PathType Leaf) { $null = $found.Add($file) }
+    }
+
+    # No file left to read means a wrong root or pathspec, never a pass.
+    if (-not $found.Count) {
+        Stop-Check "$Root holds no C# file that Git tracks, or neither tracks nor ignores, so nothing was checked"
     }
 
     $options = [Microsoft.CodeAnalysis.CSharp.CSharpParseOptions]::new([Microsoft.CodeAnalysis.CSharp.LanguageVersion]::Preview)

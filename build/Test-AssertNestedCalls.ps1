@@ -13,10 +13,11 @@
     initializer and a constructor's base(...) arguments pass; a nested call in a committed file fails as one in a
     changed file does, and so does one in a file whose name has a space; a file Git does not track is checked, and a
     file Git ignores and a tracked file deleted from the working tree are left alone; and a file that does not parse, a
-    file name git quotes, a git ls-files that fails, a folder that is not a repository and one that does not exist each
-    fail. A case puts the name git quotes in the index alone, since no Windows file system can hold it, and makes git
-    ls-files fail with an index git can't read. Each case checks the exit code and every line the check prints. Exits 1
-    on the first failed check. build/gate.ps1 runs it before the check.
+    file name git quotes, a git ls-files that fails, a folder that is not a repository, one that does not exist and a
+    repository with no C# file each fail, and a failed git command is shown with what git printed. A case puts the name
+    git quotes in the index alone, since no Windows file system can hold it, and makes git ls-files fail with an index
+    git can't read. Each case checks the exit code and every line the check prints. Exits 1 on the first failed check.
+    build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-NestedCalls.ps1'
@@ -48,8 +49,9 @@ function Invoke-Git([string]$Root) {
 # -Delete deletes it; $File and $Text add a file Git does not track; -Commit commits the change. $Quoted adds a file
 # whose name git quotes to the index alone, since no Windows file system can hold such a name; -CorruptIndex replaces
 # the index with text git can't read, so git ls-files fails while git rev-parse, which doesn't read it, passes.
-# -NoRepository runs the check on a plain folder, and -Missing on a folder that does not exist. In $Problems, <root>
-# stands for the folder the check runs on.
+# -NoRepository runs the check on a plain folder, and -Missing on a folder that does not exist. $Git names a git
+# command, without git itself, that the case runs in that folder before the check. In $Problems, <root> stands for the
+# folder the check runs on, and <git> for what that command prints to stderr, on one line, as the check shows it.
 function Invoke-Case {
     param(
         [string]$Name,
@@ -59,6 +61,7 @@ function Invoke-Case {
         [string]$File = '',
         [string]$Text = '',
         [string]$Quoted = '',
+        [string[]]$Git = @(),
         [string[]]$Problems = @(),
         [switch]$Delete,
         [switch]$Commit,
@@ -94,6 +97,11 @@ function Invoke-Case {
         }
         if ($CorruptIndex) { [IO.File]::WriteAllText((Join-Path $root '.git/index'), 'not an index', $utf8) }
         $checked = if ($Missing) { Join-Path $root 'missing' } else { $root }
+        $said = ''
+        if ($Git) {
+            $said = @(git -C $checked @Git 2>&1 | Where-Object { $_ -is [Management.Automation.ErrorRecord] } |
+                    ForEach-Object { "$_".Trim() } | Where-Object { $_ }) -join ' '
+        }
 
         $arguments = @('-NoProfile', '-NonInteractive', '-File', $script, '-Root', $checked)
         # A child pwsh, as build/Test-AssertApiMap.ps1 runs its check: the check's exit stays out of this session, and
@@ -107,7 +115,7 @@ function Invoke-Case {
         $shown = if ($stderr.Count) { "`nstderr:`n$($stderr -join "`n")" } else { '' }
         $expectedCode = if ($Problems) { 1 } else { 0 }
         if ($code -ne $expectedCode) { throw "exited $code instead of $expectedCode, printing:`n$($printed -join "`n")$shown" }
-        $expected = if ($Problems) { @('Nested calls: FAILED.') + @($Problems | ForEach-Object { $_.Replace('<root>', $checked) }) } else { @() }
+        $expected = if ($Problems) { @('Nested calls: FAILED.') + @($Problems | ForEach-Object { $_.Replace('<root>', $checked).Replace('<git>', $said) }) } else { @() }
         if (($printed -join "`n") -cne ($expected -join "`n")) { throw "printed:`n$($printed -join "`n")$shown" }
     }
     catch { Write-Host "FAILED: $Name`n$_"; exit 1 }
@@ -155,15 +163,17 @@ $added = "namespace Fixture;`n`ninternal static class Added`n{`n    public stati
 Invoke-Case 'a file Git does not track is checked' -File 'src/Added.cs' -Text $added `
     -Problems "Nested calls: src/Added.cs:5: the argument Build(3) $hint"
 Invoke-Case 'a file Git ignores is left alone' -File 'src/Added.g.cs' -Text $added
-Invoke-Case 'a tracked file deleted from the working tree is left alone' -Delete
+Invoke-Case 'a tracked file deleted from the working tree is left alone' -Delete -File 'src/Other.cs' -Text $sample
 $case = Add-Line 'Use(;'
 Invoke-Case 'a file that does not parse fails' @case `
     -Problems 'Nested calls: src/Sample.cs does not parse, so its arguments were not checked'
 Invoke-Case 'a file name git quotes fails' -Quoted 'src/Sample"quoted.cs' `
     -Problems 'Nested calls: git ls-files names a file it quotes, "src/Sample\"quoted.cs": rename it'
-Invoke-Case 'a failed git ls-files fails' -CorruptIndex -Problems 'Nested calls: git ls-files failed'
-Invoke-Case 'a folder that is not a repository fails' -NoRepository `
-    -Problems 'Nested calls: <root> is not the root of a Git repository'
+Invoke-Case 'a failed git ls-files fails' -CorruptIndex -Git 'ls-files' -Problems 'Nested calls: git ls-files failed: <git>'
+Invoke-Case 'a repository with no C# file fails' -SampleName 'Sample.txt' `
+    -Problems 'Nested calls: <root> holds no C# file that Git tracks, or neither tracks nor ignores, so nothing was checked'
+Invoke-Case 'a folder that is not a repository fails' -NoRepository -Git 'rev-parse', '--show-prefix' `
+    -Problems 'Nested calls: <root> is not the root of a Git repository: <git>'
 Invoke-Case 'a folder that does not exist fails' -Missing -Problems 'Nested calls: <root> is not a folder'
 # Every case passed. The last one left the check's exit code, 1, in $LASTEXITCODE, which a caller may read.
 exit 0
