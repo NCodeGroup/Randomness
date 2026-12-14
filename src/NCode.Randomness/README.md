@@ -85,7 +85,7 @@ byte is used:
 |---|---|
 | [NCode.Randomness.Curby](https://www.nuget.org/packages/NCode.Randomness.Curby/) | CURBy's CURBy-RNG and CURBy-Q chains, verified against pinned chains |
 | [NCode.Randomness.Nist](https://www.nuget.org/packages/NCode.Randomness.Nist/) | The NIST Randomness Beacon 2.0, verified against pinned certificates and its hash chain |
-| [NCode.Randomness.Drand](https://www.nuget.org/packages/NCode.Randomness.Drand/) | drand's quicknet chain, verified against the League of Entropy's pinned BLS key |
+| [NCode.Randomness.Drand](https://www.nuget.org/packages/NCode.Randomness.Drand/) | drand's quicknet chain and default chain, each verified against the League of Entropy's pinned BLS key |
 
 Other beacon adapters implement `IRandomnessBeacon` and register with `AddBeacon<TBeacon>()`.
 
