@@ -90,3 +90,4 @@ records are indexed in [project-template/](project-template/README.md).
 | [1020](1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md) | drand's default chain is a beacon of its own beside quicknet, and evmnet is left out (amends 1010, 1013) | Accepted |
 | [1021](1021-drand-relays-are-tried-in-order-and-any-answer-short-of-a-verified-round-moves-to-the-next.md) | drand relays are tried in order, and any answer short of a verified round moves to the next | Accepted |
 | [1022](1022-the-drand-round-due-at-a-time-is-computed-by-the-drand-package-and-the-core-gains-no-lookup-by-time.md) | The drand round due at a time is computed by the drand package, and the core gains no lookup by time | Accepted |
+| [1023](1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md) | The four packages are trim and native AOT compatible, and a published smoke application proves it | Accepted |

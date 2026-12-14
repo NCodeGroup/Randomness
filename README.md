@@ -274,6 +274,17 @@ var rolls = Enumerable
 - More beacons mean no single point of trust: [docs/beacon-adapters.md](docs/beacon-adapters.md) is the contract for
   an adapter to another vendor.
 
+## Trimming and Native AOT
+
+All four packages are trimmable and native AOT compatible: each sets `IsTrimmable` and `IsAotCompatible`, builds with
+no trim or AOT warning and binds its configuration section with the configuration binding source generator, so an
+application that publishes with trimming or `PublishAot` can use them. A smoke application,
+`tests/NCode.Randomness.AotSmoke`, runs every package under `PublishAot`; `./build/Test-Aot.ps1` publishes and runs
+it, and CI runs that script
+([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+[Publish with trimming or native AOT](https://randomness.ncode.io/guides/publish-with-native-aot/) shows what to set in
+your application.
+
 ## Project
 
 <!-- template:readme-project -->

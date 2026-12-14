@@ -95,6 +95,7 @@ Other beacon adapters implement `IRandomnessBeacon` and register with `AddBeacon
 - [Quick start](https://randomness.ncode.io/start/quick-start/)
 - [Which API?](https://randomness.ncode.io/start/which-api/): the generator, a reproducible draw, a host without dependency injection or the operating system's generator
 - [API map](https://randomness.ncode.io/reference/api-map/): every public member
+- [Publish with trimming or native AOT](https://randomness.ncode.io/guides/publish-with-native-aot/): the package is trim and AOT compatible, and a smoke application published with `PublishAot` proves it
 - [README and samples](https://github.com/NCodeGroup/Randomness#readme): the full guide, with a tested sample for each task
 - [Reproducible draws](https://github.com/NCodeGroup/Randomness/blob/main/docs/draws.md): the procedure and the exact algorithm
 - [Changelog](https://github.com/NCodeGroup/Randomness/blob/main/CHANGELOG.md)
