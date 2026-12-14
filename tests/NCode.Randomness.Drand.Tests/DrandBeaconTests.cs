@@ -296,6 +296,24 @@ public sealed class DrandBeaconTests : IDisposable
     }
 
     [Fact]
+    public async Task GetLatestPulseAsync_WhenTheFirstRelayHasNoLatestRound_ReturnsTheSecondRelaysVerifiedRound()
+    {
+        UseTwoRelays();
+        var json = DrandFixtures.Round(DrandFixtures.LatestRound);
+        Server.Answer(FirstLatest, HttpStatusCode.NotFound);
+        Server.Serve(SecondLatest, json);
+        var beacon = Create();
+
+        var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
+
+        var randomness = Convert.ToHexStringLower(pulse.Randomness);
+        string[] expected = [FirstLatest, SecondLatest];
+        Assert.Equal(DrandFixtures.LatestRound, pulse.Round);
+        Assert.Equal(DrandFixtures.LatestRandomness, randomness);
+        Assert.Equal(expected, Server.Addresses);
+    }
+
+    [Fact]
     public async Task GetLatestPulseAsync_WhenTheFirstRelayServesAForgedRound_ReturnsTheSecondRelaysVerifiedRound()
     {
         UseTwoRelays();
@@ -340,8 +358,9 @@ public sealed class DrandBeaconTests : IDisposable
     public async Task GetLatestPulseAsync_WhenEveryRelayIsDown_IsUnavailable()
     {
         UseTwoRelays();
+        var timeout = new TaskCanceledException("timeout");
         Server.Answer(FirstLatest, HttpStatusCode.ServiceUnavailable);
-        Server.Fail(SecondLatest, new TaskCanceledException("timeout"));
+        Server.Fail(SecondLatest, timeout);
         var beacon = Create();
 
         var exception = await BeaconAssert.AssertBeaconErrorAsync(
@@ -352,7 +371,19 @@ public sealed class DrandBeaconTests : IDisposable
         );
 
         var relays = Assert.IsType<AggregateException>(exception.InnerException);
-        Assert.Equal(2, relays.InnerExceptions.Count);
+        Assert.Collection(
+            relays.InnerExceptions,
+            static first =>
+            {
+                var failure = AssertRelayFailure(first, FirstRelay, BeaconError.Unavailable);
+                Assert.IsType<HttpRequestException>(failure.InnerException);
+            },
+            second =>
+            {
+                var failure = AssertRelayFailure(second, SecondRelay, BeaconError.Unavailable);
+                Assert.Same(timeout, failure.InnerException);
+            }
+        );
     }
 
     [Fact]
@@ -491,6 +522,24 @@ public sealed class DrandBeaconTests : IDisposable
         Assert.Empty(Server.Requests);
     }
 
+    [Fact]
+    public async Task GetPulseAsync_WhenTheFirstRelayIsDown_ReturnsTheSecondRelaysVerifiedRound()
+    {
+        UseTwoRelays();
+        var json = DrandFixtures.Round(1000);
+        Server.Fail(FirstRound, new HttpRequestException("refused"));
+        Server.Serve(SecondRound, json);
+        var beacon = Create();
+
+        var pulse = await beacon.GetPulseAsync(1000, CancellationToken.None);
+
+        var randomness = Convert.ToHexStringLower(pulse.Randomness);
+        string[] expected = [FirstRound, SecondRound];
+        Assert.Equal(1000, pulse.Round);
+        Assert.Equal(DrandFixtures.FirstRandomness, randomness);
+        Assert.Equal(expected, Server.Addresses);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.NotFound)]
     [InlineData(TooEarly)]
@@ -546,7 +595,11 @@ public sealed class DrandBeaconTests : IDisposable
         );
 
         var relays = Assert.IsType<AggregateException>(exception.InnerException);
-        Assert.Equal(2, relays.InnerExceptions.Count);
+        Assert.Collection(
+            relays.InnerExceptions,
+            static first => AssertRelayFailure(first, FirstRelay, BeaconError.PulseNotFound),
+            static second => AssertRelayFailure(second, SecondRelay, BeaconError.PulseNotFound)
+        );
     }
 
     [Fact]
@@ -578,5 +631,17 @@ public sealed class DrandBeaconTests : IDisposable
         var options = Microsoft.Extensions.Options.Options.Create(Options);
         var api = new DrandApi(Server, options);
         return new DrandBeacon(api, chain ?? DrandChain.Quicknet);
+    }
+
+    private static BeaconException AssertRelayFailure(
+        Exception exception,
+        string relay,
+        BeaconError error
+    )
+    {
+        var failure = Assert.IsType<BeaconException>(exception);
+        Assert.Equal(error, failure.Error);
+        Assert.StartsWith($"{relay}: ", failure.Message, StringComparison.Ordinal);
+        return failure;
     }
 }
