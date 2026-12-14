@@ -222,6 +222,18 @@ public class DrandRoundTests
     }
 
     [Fact]
+    public void Verify_WithNonStringSignature_Throws()
+    {
+        var json = Parse("""{"round":1000,"signature":5}""");
+
+        var exception = Assert.Throws<DrandFormatException>(() =>
+            DrandRound.Verify(json, DrandChain.Quicknet)
+        );
+
+        Assert.Contains("48 bytes of hexadecimal", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Verify_WithoutSignature_Throws()
     {
         var json = Parse("""{"round":1000}""");

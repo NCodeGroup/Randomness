@@ -230,6 +230,17 @@ public class ChainedG2SchemeTests
     }
 
     [Fact]
+    public void Verify_WithNonStringPreviousSignature_Throws()
+    {
+        var signature = MemberOf(2, "signature");
+        var text = $$"""{"round":2,"signature":"{{signature}}","previous_signature":5}""";
+
+        var exception = AssertRejected(text, DrandChain.Default);
+
+        Assert.Contains("96 bytes of hexadecimal", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Verify_WithWrongRandomness_Throws()
     {
         var signature = MemberOf(2, "signature");
