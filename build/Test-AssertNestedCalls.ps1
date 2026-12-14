@@ -13,11 +13,11 @@
     initializer and a constructor's base(...) arguments pass; a nested call in a committed file fails as one in a
     changed file does, and so does one in a file whose name has a space; a file Git does not track is checked, and a
     file Git ignores and a tracked file deleted from the working tree are left alone; and a file that does not parse, a
-    file name git quotes, a git ls-files that fails, a folder that is not a repository, one that does not exist and a
-    repository with no C# file each fail, and a failed git command is shown with what git printed. A case puts the name
-    git quotes in the index alone, since no Windows file system can hold it, and makes git ls-files fail with an index
-    git can't read. Each case checks the exit code and every line the check prints. Exits 1 on the first failed check.
-    build/gate.ps1 runs it before the check.
+    file name git quotes, a git ls-files that fails, a folder that is not a repository, one inside a repository but not
+    its root, one that does not exist and a repository with no C# file each fail, and a failed git command is shown
+    with what git printed. A case puts the name git quotes in the index alone, since no Windows file system can hold
+    it, and makes git ls-files fail with an index git can't read. Each case checks the exit code and every line the
+    check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-NestedCalls.ps1'
@@ -49,9 +49,10 @@ function Invoke-Git([string]$Root) {
 # -Delete deletes it; $File and $Text add a file Git does not track; -Commit commits the change. $Quoted adds a file
 # whose name git quotes to the index alone, since no Windows file system can hold such a name; -CorruptIndex replaces
 # the index with text git can't read, so git ls-files fails while git rev-parse, which doesn't read it, passes.
-# -NoRepository runs the check on a plain folder, and -Missing on a folder that does not exist. $Git names a git
-# command, without git itself, that the case runs in that folder before the check. In $Problems, <root> stands for the
-# folder the check runs on, and <git> for what that command prints to stderr, on one line, as the check shows it.
+# -NoRepository runs the check on a plain folder, -Missing on a folder that does not exist and -Subfolder on the
+# fixture's src folder, inside the repository but not its root. $Git names a git command, without git itself, that the
+# case runs in that folder before the check. In $Problems, <root> stands for the folder the check runs on, and <git>
+# for what that command prints to stderr, on one line, as the check shows it.
 function Invoke-Case {
     param(
         [string]$Name,
@@ -67,7 +68,8 @@ function Invoke-Case {
         [switch]$Commit,
         [switch]$CorruptIndex,
         [switch]$NoRepository,
-        [switch]$Missing
+        [switch]$Missing,
+        [switch]$Subfolder
     )
     $root = Join-Path ([IO.Path]::GetTempPath()) "nested-calls-test-$([guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path (Join-Path $root 'src') -Force | Out-Null
@@ -96,7 +98,7 @@ function Invoke-Case {
             Invoke-Git $root -c core.protectNTFS=false update-index --add --cacheinfo "100644,$blob,$Quoted"
         }
         if ($CorruptIndex) { [IO.File]::WriteAllText((Join-Path $root '.git/index'), 'not an index', $utf8) }
-        $checked = if ($Missing) { Join-Path $root 'missing' } else { $root }
+        $checked = if ($Missing) { Join-Path $root 'missing' } elseif ($Subfolder) { Join-Path $root 'src' } else { $root }
         $said = ''
         if ($Git) {
             $said = @(git -C $checked @Git 2>&1 | Where-Object { $_ -is [Management.Automation.ErrorRecord] } |
@@ -174,6 +176,8 @@ Invoke-Case 'a repository with no C# file fails' -SampleName 'Sample.txt' `
     -Problems 'Nested calls: <root> holds no C# file that Git tracks, or neither tracks nor ignores, so nothing was checked'
 Invoke-Case 'a folder that is not a repository fails' -NoRepository -Git 'rev-parse', '--show-prefix' `
     -Problems 'Nested calls: <root> is not the root of a Git repository: <git>'
+Invoke-Case 'a folder inside a repository, not its root, fails' -Subfolder `
+    -Problems 'Nested calls: <root> is not the root of a Git repository'
 Invoke-Case 'a folder that does not exist fails' -Missing -Problems 'Nested calls: <root> is not a folder'
 # Every case passed. The last one left the check's exit code, 1, in $LASTEXITCODE, which a caller may read.
 exit 0
