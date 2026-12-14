@@ -475,6 +475,78 @@ public sealed class DrandBeaconTests : IDisposable
         Assert.Empty(Server.Requests);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(TooEarly)]
+    public async Task GetPulseAsync_WhenTheFirstRelayHasNotPublishedTheRound_ReturnsTheSecondRelaysVerifiedRound(
+        HttpStatusCode status
+    )
+    {
+        UseTwoRelays();
+        Server.Answer(AddressOf(FirstRelay, "1000"), status);
+        Server.Serve(AddressOf(SecondRelay, "1000"), DrandFixtures.Round(1000));
+        var beacon = Create();
+
+        var pulse = await beacon.GetPulseAsync(1000, CancellationToken.None);
+
+        var randomness = Convert.ToHexStringLower(pulse.Randomness);
+        string[] expected = [AddressOf(FirstRelay, "1000"), AddressOf(SecondRelay, "1000")];
+        Assert.Equal(1000, pulse.Round);
+        Assert.Equal(DrandFixtures.FirstRandomness, randomness);
+        Assert.Equal(expected, Server.Addresses);
+    }
+
+    [Fact]
+    public async Task GetPulseAsync_WhenTheFirstRelayAnswersAnotherRound_ReturnsTheSecondRelaysVerifiedRound()
+    {
+        UseTwoRelays();
+        var other = DrandFixtures.Round(DrandFixtures.LatestRound);
+        Server.Serve(AddressOf(FirstRelay, "1000"), other);
+        Server.Serve(AddressOf(SecondRelay, "1000"), DrandFixtures.Round(1000));
+        var beacon = Create();
+
+        var pulse = await beacon.GetPulseAsync(1000, CancellationToken.None);
+
+        var randomness = Convert.ToHexStringLower(pulse.Randomness);
+        Assert.Equal(1000, pulse.Round);
+        Assert.Equal(DrandFixtures.FirstRandomness, randomness);
+    }
+
+    [Fact]
+    public async Task GetPulseAsync_WhenNoRelayHasPublishedTheRound_IsNotFound()
+    {
+        UseTwoRelays();
+        Server.Answer(AddressOf(FirstRelay, "99999999"), TooEarly);
+        Server.Answer(AddressOf(SecondRelay, "99999999"), HttpStatusCode.NotFound);
+        var beacon = Create();
+
+        var exception = await BeaconAssert.AssertBeaconErrorAsync(
+            token => beacon.GetPulseAsync(99_999_999, token),
+            DrandDefaults.BeaconName,
+            BeaconError.PulseNotFound,
+            CancellationToken.None
+        );
+
+        var relays = Assert.IsType<AggregateException>(exception.InnerException);
+        Assert.Equal(2, relays.InnerExceptions.Count);
+    }
+
+    [Fact]
+    public async Task GetPulseAsync_WhenARelayIsDownAndNoneHasTheRound_IsUnavailable()
+    {
+        UseTwoRelays();
+        Server.Answer(AddressOf(FirstRelay, "99999999"), HttpStatusCode.ServiceUnavailable);
+        Server.Answer(AddressOf(SecondRelay, "99999999"), HttpStatusCode.NotFound);
+        var beacon = Create();
+
+        await BeaconAssert.AssertBeaconErrorAsync(
+            token => beacon.GetPulseAsync(99_999_999, token),
+            DrandDefaults.BeaconName,
+            BeaconError.Unavailable,
+            CancellationToken.None
+        );
+    }
+
     #endregion
 
     private static string AddressOf(string relay, string selector) =>
