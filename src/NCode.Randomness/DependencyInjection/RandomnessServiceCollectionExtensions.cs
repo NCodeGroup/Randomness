@@ -72,12 +72,11 @@ public static class RandomnessServiceCollectionExtensions
             services.AddLogging();
             services.AddMetrics();
             services.TryAddSingleton(TimeProvider.System);
-            services.TryAddEnumerable(
-                ServiceDescriptor.Singleton<
-                    IValidateOptions<RandomnessOptions>,
-                    RandomnessOptionsValidator
-                >()
-            );
+            var validatorDescriptor = ServiceDescriptor.Singleton<
+                IValidateOptions<RandomnessOptions>,
+                RandomnessOptionsValidator
+            >();
+            services.TryAddEnumerable(validatorDescriptor);
             services.TryAddSingleton<IEntropyInput, SystemEntropyInput>();
             services.TryAddSingleton<RandomnessMetrics>();
             services.TryAddSingleton<BeaconEntropyPool>();

@@ -30,15 +30,14 @@ internal sealed class DefaultSecureRandom : ISecureRandom, IDisposable
         ArgumentNullException.ThrowIfNull(options);
         Policy = ReseedPolicy.From(options.Value);
         Metrics = metrics;
-        var count = (int)
-            BitOperations.RoundUpToPowerOf2(
-                (uint)Math.Clamp(Environment.ProcessorCount, 1, MaxShards)
-            );
+        var processorShards = (uint)Math.Clamp(Environment.ProcessorCount, 1, MaxShards);
+        var count = (int)BitOperations.RoundUpToPowerOf2(processorShards);
         Mask = count - 1;
         var shards = ImmutableArray.CreateBuilder<DrbgShard>(count);
         for (var index = 0; index < count; index++)
         {
-            shards.Add(new DrbgShard(index, entropy, beacon, time));
+            var shard = new DrbgShard(index, entropy, beacon, time);
+            shards.Add(shard);
         }
 
         Shards = shards.MoveToImmutable();

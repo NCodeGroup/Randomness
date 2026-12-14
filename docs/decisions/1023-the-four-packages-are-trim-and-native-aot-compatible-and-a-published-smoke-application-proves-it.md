@@ -69,8 +69,11 @@ application published with `PublishAot` proves them, which CI runs.
 
 - A change that adds reflection or dynamic code to a package fails its build with `IL2026`, `IL3050` or a neighbour,
   and a change that breaks the application under AOT fails CI's `aot` job.
-- A new public member with a run-time path of its own gets a line in the smoke application, since the analyzers
-  cannot see a path the application never takes.
+- Every new public method, constructor, operator, and property or indexer with a body of its own gets a line in the
+  smoke application that runs it and checks its result, pure arithmetic included, since the analyzers cannot see a
+  path the application never takes, and which bodies have a path of their own is a judgment each change would make
+  again. A member that only holds a value gets none: a constant, which the compiler copies into its caller, an enum
+  member, a field, an auto-property, and the members a record's positional parameters declare.
 - Running `./build/Test-Aot.ps1` locally needs the C++ build tools on Windows, or clang and zlib1g-dev on Linux.
 - A release of a dependency that starts to warn fails the application's publish.
 - The generator emits code only for the calls in the package that sets the property, so an application that binds its

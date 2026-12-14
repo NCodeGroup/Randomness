@@ -32,7 +32,7 @@ jobs:
       id-token: write # proves to GitHub Pages where the deployment comes from
     # Taken the day it is released, not after project-template ADR-0009's cooldown, while the toolchain is built out
     # (ADR-1017).
-    uses: NCodeGroup/docs/.github/workflows/site.yml@203f675e45f18625d2c1535307a32be96d69cf1b # v0.27.0
+    uses: NCodeGroup/docs/.github/workflows/site.yml@3e431f1e333de8887d0235a91b55a90e1fd85f28 # v0.29.0
     with:
       content-path: docs/site
       deploy: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}

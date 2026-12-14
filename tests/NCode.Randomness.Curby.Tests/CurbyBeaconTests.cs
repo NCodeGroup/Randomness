@@ -34,29 +34,38 @@ public sealed class CurbyBeaconTests : IDisposable
 
         var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
 
+        var randomness = Convert.ToHexStringLower(pulse.Randomness);
+        string[] expectedRequests =
+        [
+            ChainPath,
+            PulsesPath + "latest",
+            PulsesPath + Previous(CurbyFixtures.LatestRound),
+        ];
+
         Assert.Equal(CurbyDefaults.BeaconName, pulse.Beacon);
         Assert.Equal(CurbyFixtures.ChainId, pulse.Chain);
         Assert.Equal(CurbyFixtures.LatestRound, pulse.Round);
         Assert.Equal(CurbyFixtures.LatestPulseId, pulse.Id);
         Assert.Equal(CurbyFixtures.LatestTimestamp, pulse.Timestamp);
-        Assert.Equal(CurbyFixtures.LatestRandomness, Convert.ToHexStringLower(pulse.Randomness));
-        Assert.Equal(
-            [ChainPath, PulsesPath + "latest", PulsesPath + Previous(CurbyFixtures.LatestRound)],
-            Server.Requests
-        );
+        Assert.Equal(CurbyFixtures.LatestRandomness, randomness);
+        Assert.Equal(expectedRequests, Server.Requests);
     }
 
     [Fact]
     public async Task GetLatestPulseAsync_ForTheNextRound_ReusesTheChainAndTheLastPulse()
     {
+        var latestPulse = CurbyFixtures.Pulse(1620422);
+        var previousPath = PulsesPath + Previous(1620422);
+        var previousPulse = CurbyFixtures.Pulse(1620421);
         Server
             .Serve(ChainPath, CurbyFixtures.Chain)
-            .Serve(PulsesPath + "latest", CurbyFixtures.Pulse(1620422))
-            .Serve(PulsesPath + Previous(1620422), CurbyFixtures.Pulse(1620421));
+            .Serve(PulsesPath + "latest", latestPulse)
+            .Serve(previousPath, previousPulse);
         var beacon = Create();
         await beacon.GetLatestPulseAsync(CancellationToken.None);
         Server.Requests.Clear();
-        Server.Serve(PulsesPath + "latest", CurbyFixtures.Pulse(1620423));
+        var nextPulse = CurbyFixtures.Pulse(1620423);
+        Server.Serve(PulsesPath + "latest", nextPulse);
 
         var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
 
@@ -67,9 +76,8 @@ public sealed class CurbyBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenPredecessorIsMissing_IsInvalid()
     {
-        Server
-            .Serve(ChainPath, CurbyFixtures.Chain)
-            .Serve(PulsesPath + "latest", CurbyFixtures.Pulse(CurbyFixtures.LatestRound));
+        var latestPulse = CurbyFixtures.Pulse(CurbyFixtures.LatestRound);
+        Server.Serve(ChainPath, CurbyFixtures.Chain).Serve(PulsesPath + "latest", latestPulse);
         var beacon = Create();
 
         var exception = await BeaconAssert.AssertBeaconErrorAsync(
@@ -85,10 +93,13 @@ public sealed class CurbyBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenPredecessorIsNotTheLinkedPulse_IsInvalid()
     {
+        var latestPulse = CurbyFixtures.Pulse(CurbyFixtures.LatestRound);
+        var previousPath = PulsesPath + Previous(CurbyFixtures.LatestRound);
+        var previousPulse = CurbyFixtures.Pulse(1620421);
         Server
             .Serve(ChainPath, CurbyFixtures.Chain)
-            .Serve(PulsesPath + "latest", CurbyFixtures.Pulse(CurbyFixtures.LatestRound))
-            .Serve(PulsesPath + Previous(CurbyFixtures.LatestRound), CurbyFixtures.Pulse(1620421));
+            .Serve(PulsesPath + "latest", latestPulse)
+            .Serve(previousPath, previousPulse);
         var beacon = Create();
 
         var exception = await BeaconAssert.AssertBeaconErrorAsync(
@@ -164,7 +175,8 @@ public sealed class CurbyBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenTheConnectionFails_IsUnavailable()
     {
-        Server.Fail(ChainPath, new HttpRequestException("connection refused"));
+        var failure = new HttpRequestException("connection refused");
+        Server.Fail(ChainPath, failure);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(
@@ -178,7 +190,8 @@ public sealed class CurbyBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenTheRequestTimesOut_IsUnavailable()
     {
-        Server.Fail(ChainPath, new TaskCanceledException("timeout"));
+        var failure = new TaskCanceledException("timeout");
+        Server.Fail(ChainPath, failure);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(
@@ -192,7 +205,8 @@ public sealed class CurbyBeaconTests : IDisposable
     [Fact]
     public async Task GetLatestPulseAsync_WhenTheCircuitIsOpen_IsUnavailable()
     {
-        Server.Fail(ChainPath, new Polly.CircuitBreaker.BrokenCircuitException("open"));
+        var failure = new Polly.CircuitBreaker.BrokenCircuitException("open");
+        Server.Fail(ChainPath, failure);
         var beacon = Create();
 
         await BeaconAssert.AssertBeaconErrorAsync(
@@ -284,23 +298,27 @@ public sealed class CurbyBeaconTests : IDisposable
     [Fact]
     public async Task GetPulseAsync_WithPublishedRound_ReturnsIt()
     {
+        var latestPulse = CurbyFixtures.Pulse(1620422);
+        var previousPath = PulsesPath + Previous(1620422);
+        var previousPulse = CurbyFixtures.Pulse(1620421);
         Server
             .Serve(ChainPath, CurbyFixtures.Chain)
-            .Serve(PulsesPath + "1620422", CurbyFixtures.Pulse(1620422))
-            .Serve(PulsesPath + Previous(1620422), CurbyFixtures.Pulse(1620421));
+            .Serve(PulsesPath + "1620422", latestPulse)
+            .Serve(previousPath, previousPulse);
         var beacon = Create();
 
         var pulse = await beacon.GetPulseAsync(1620422, CancellationToken.None);
 
-        Assert.Equal(CurbyFixtures.CidOf(CurbyFixtures.Pulse(1620422)), pulse.Id);
+        var expectedPulse = CurbyFixtures.Pulse(1620422);
+        var expectedId = CurbyFixtures.CidOf(expectedPulse);
+        Assert.Equal(expectedId, pulse.Id);
     }
 
     [Fact]
     public async Task GetPulseAsync_WhenServerAnswersAnotherRound_IsInvalid()
     {
-        Server
-            .Serve(ChainPath, CurbyFixtures.Chain)
-            .Serve(PulsesPath + "1620000", CurbyFixtures.Pulse(1620422));
+        var otherPulse = CurbyFixtures.Pulse(1620422);
+        Server.Serve(ChainPath, CurbyFixtures.Chain).Serve(PulsesPath + "1620000", otherPulse);
         var beacon = Create();
 
         var exception = await BeaconAssert.AssertBeaconErrorAsync(
@@ -346,20 +364,25 @@ public sealed class CurbyBeaconTests : IDisposable
 
     #endregion
 
-    private static string Previous(long round) =>
-        System
-            .Text.Json.Nodes.JsonNode.Parse(CurbyFixtures.Pulse(round))
+    private static string Previous(long round)
+    {
+        var pulse = CurbyFixtures.Pulse(round);
+        return System
+            .Text.Json.Nodes.JsonNode.Parse(pulse)
             ?["data"]?["content"]?["links"]?[0]?["/"]?.GetValue<string>()
-        ?? throw new InvalidOperationException("No link.");
+            ?? throw new InvalidOperationException("No link.");
+    }
 
-    private void ServeCurby() =>
+    private void ServeCurby()
+    {
+        var latestPulse = CurbyFixtures.Pulse(CurbyFixtures.LatestRound);
+        var previousPath = PulsesPath + Previous(CurbyFixtures.LatestRound);
+        var previousPulse = CurbyFixtures.Pulse(CurbyFixtures.LatestRound - 1);
         Server
             .Serve(ChainPath, CurbyFixtures.Chain)
-            .Serve(PulsesPath + "latest", CurbyFixtures.Pulse(CurbyFixtures.LatestRound))
-            .Serve(
-                PulsesPath + Previous(CurbyFixtures.LatestRound),
-                CurbyFixtures.Pulse(CurbyFixtures.LatestRound - 1)
-            );
+            .Serve(PulsesPath + "latest", latestPulse)
+            .Serve(previousPath, previousPulse);
+    }
 
     private CurbyBeacon Create()
     {

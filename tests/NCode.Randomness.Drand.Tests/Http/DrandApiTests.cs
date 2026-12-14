@@ -172,8 +172,9 @@ public sealed class DrandApiTests : IDisposable
         var json = DrandFixtures.Round(DrandFixtures.LatestRound);
         Server.Serve(relay + Path, json);
         var api = Create();
+        var relayAddress = new Uri(relay);
 
-        var document = await api.GetAsync(new Uri(relay), Path, CancellationToken.None);
+        var document = await api.GetAsync(relayAddress, Path, CancellationToken.None);
 
         Assert.NotNull(document);
         Assert.Equal([relay + Path], Server.Addresses);

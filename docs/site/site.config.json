@@ -41,9 +41,12 @@
     {
       "label": "Concepts",
       "items": [
-        "concepts/secret-and-public-randomness",
+        {
+          "slug": "concepts/secret-and-public-randomness",
+          "label": "Secret and public"
+        },
         "concepts/the-generator",
-        "concepts/trust-anchors",
+        { "slug": "concepts/trust-anchors", "label": "Trust anchors" },
         "concepts/outages"
       ]
     },

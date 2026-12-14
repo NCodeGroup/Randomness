@@ -15,9 +15,11 @@ public class CidTests
     {
         var cid = Cid.Parse(CurbyFixtures.ChainId);
 
+        var multihashPrefix = cid.Multihash[..2].ToArray();
+        var cidText = cid.ToString();
         Assert.Equal(68, cid.Bytes.Length);
-        Assert.Equal([0x14, 0x40], cid.Multihash[..2].ToArray());
-        Assert.Equal(CurbyFixtures.ChainId, cid.ToString());
+        Assert.Equal([0x14, 0x40], multihashPrefix);
+        Assert.Equal(CurbyFixtures.ChainId, cidText);
     }
 
     [Fact]
@@ -66,11 +68,16 @@ public class CidTests
 
         var rebuilt = Cid.FromBytes(parsed.Bytes);
 
-        Assert.Equal(CurbyFixtures.LatestPulseId, rebuilt.ToString());
+        var rebuiltText = rebuilt.ToString();
+        var parsedHashCode = parsed.GetHashCode();
+        var rebuiltHashCode = rebuilt.GetHashCode();
+        var equalsRebuilt = parsed.Equals((object)rebuilt);
+        var equalsNull = parsed.Equals(null);
+        Assert.Equal(CurbyFixtures.LatestPulseId, rebuiltText);
         Assert.Equal(parsed, rebuilt);
-        Assert.Equal(parsed.GetHashCode(), rebuilt.GetHashCode());
-        Assert.True(parsed.Equals((object)rebuilt));
-        Assert.False(parsed.Equals(null));
+        Assert.Equal(parsedHashCode, rebuiltHashCode);
+        Assert.True(equalsRebuilt);
+        Assert.False(equalsNull);
     }
 
     [Fact]

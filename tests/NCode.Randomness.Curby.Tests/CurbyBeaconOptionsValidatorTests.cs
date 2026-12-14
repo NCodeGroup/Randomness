@@ -10,9 +10,11 @@ public class CurbyBeaconOptionsValidatorTests
     [Fact]
     public void Validate_WithDefaults_Succeeds()
     {
-        Assert.True(
-            new CurbyBeaconOptionsValidator().Validate(null, new CurbyBeaconOptions()).Succeeded
-        );
+        var options = new CurbyBeaconOptions();
+
+        var result = new CurbyBeaconOptionsValidator().Validate(null, options);
+
+        Assert.True(result.Succeeded);
     }
 
     [Theory]
@@ -39,7 +41,9 @@ public class CurbyBeaconOptionsValidatorTests
     {
         var options = new CurbyBeaconOptions { BaseAddress = new Uri("twine/", UriKind.Relative) };
 
-        Assert.True(new CurbyBeaconOptionsValidator().Validate(null, options).Failed);
+        var result = new CurbyBeaconOptionsValidator().Validate(null, options);
+
+        Assert.True(result.Failed);
     }
 
     [Fact]

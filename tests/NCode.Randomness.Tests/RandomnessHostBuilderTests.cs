@@ -209,8 +209,11 @@ public class RandomnessHostBuilderTests
     {
         public const string Message = "The service failed to start.";
 
-        public Task StartAsync(CancellationToken cancellationToken) =>
-            Task.FromException(new InvalidOperationException(Message));
+        public Task StartAsync(CancellationToken cancellationToken)
+        {
+            var exception = new InvalidOperationException(Message);
+            return Task.FromException(exception);
+        }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

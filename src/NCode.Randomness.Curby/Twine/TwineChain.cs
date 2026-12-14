@@ -56,10 +56,12 @@ internal sealed class TwineChain : IDisposable
             );
         }
 
-        var key = JwsRs256.ImportKey(document.Content.Get<IpldMap>("key"));
+        var keyMap = document.Content.Get<IpldMap>("key");
+        var key = JwsRs256.ImportKey(keyMap);
         try
         {
-            JwsRs256.Verify(document.Signature, key, document.ContentMultihash());
+            var multihash = document.ContentMultihash();
+            JwsRs256.Verify(document.Signature, key, multihash);
             return new TwineChain(document.Cid, key);
         }
         catch

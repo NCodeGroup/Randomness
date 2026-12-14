@@ -20,7 +20,8 @@ internal static class DagJsonWriter
             Write(writer, node);
         }
 
-        return Encoding.UTF8.GetString(stream.ToArray());
+        var bytes = stream.ToArray();
+        return Encoding.UTF8.GetString(bytes);
     }
 
     private static void Write(Utf8JsonWriter writer, IpldNode node)
@@ -58,13 +59,16 @@ internal static class DagJsonWriter
             case IpldBytes bytes:
                 writer.WriteStartObject();
                 writer.WriteStartObject("/");
-                writer.WriteString("bytes", Convert.ToBase64String(bytes.Value).TrimEnd('='));
+                var base64 = Convert.ToBase64String(bytes.Value);
+                var unpadded = base64.TrimEnd('=');
+                writer.WriteString("bytes", unpadded);
                 writer.WriteEndObject();
                 writer.WriteEndObject();
                 break;
             case IpldLink link:
                 writer.WriteStartObject();
-                writer.WriteString("/", link.Cid.ToString());
+                var cidText = link.Cid.ToString();
+                writer.WriteString("/", cidText);
                 writer.WriteEndObject();
                 break;
             case IpldBoolean boolean:

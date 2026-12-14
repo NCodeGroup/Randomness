@@ -60,7 +60,8 @@ internal sealed class CurbyBeacon : IRandomnessBeacon
             return ValueTask.FromException<BeaconPulse>(exception);
         }
 
-        return FetchAsync(round.ToString(CultureInfo.InvariantCulture), round, cancellationToken);
+        var selector = round.ToString(CultureInfo.InvariantCulture);
+        return FetchAsync(selector, round, cancellationToken);
     }
 
     private async ValueTask<BeaconPulse> FetchAsync(
@@ -140,8 +141,8 @@ internal sealed class CurbyBeacon : IRandomnessBeacon
             return last;
         }
 
-        return await GetPulseAsync(chain, previous.ToString(), cancellationToken)
-            .ConfigureAwait(false)
+        var selector = previous.ToString();
+        return await GetPulseAsync(chain, selector, cancellationToken).ConfigureAwait(false)
             ?? throw new TwineFormatException($"The Twine API does not serve pulse {previous}.");
     }
 }

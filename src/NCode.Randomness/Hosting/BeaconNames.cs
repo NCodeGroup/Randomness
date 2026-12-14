@@ -19,8 +19,9 @@ internal static class BeaconNames
             var name = beacon.Name;
             if (string.IsNullOrWhiteSpace(name))
             {
+                var beaconType = beacon.GetType().FullName;
                 throw new InvalidOperationException(
-                    $"The randomness beacon {beacon.GetType().FullName} has an empty name."
+                    $"The randomness beacon {beaconType} has an empty name."
                 );
             }
 

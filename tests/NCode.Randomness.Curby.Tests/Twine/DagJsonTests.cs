@@ -17,7 +17,9 @@ public class DagJsonTests
     {
         var node = Read($$"""{"/":"{{CurbyFixtures.ChainId}}"}""");
 
-        Assert.Equal(CurbyFixtures.ChainId, Assert.IsType<IpldLink>(node).Cid.ToString());
+        var link = Assert.IsType<IpldLink>(node);
+        var cidText = link.Cid.ToString();
+        Assert.Equal(CurbyFixtures.ChainId, cidText);
     }
 
     [Fact]
@@ -25,7 +27,9 @@ public class DagJsonTests
     {
         var node = Read("""{"/":{"bytes":"AQID"}}""");
 
-        Assert.Equal([1, 2, 3], Assert.IsType<IpldBytes>(node).Value.ToArray());
+        var bytes = Assert.IsType<IpldBytes>(node);
+        var value = bytes.Value.ToArray();
+        Assert.Equal([1, 2, 3], value);
     }
 
     [Theory]
@@ -90,34 +94,43 @@ public class DagJsonTests
     [Fact]
     public void Read_WithScalars_ReadsEachKind()
     {
-        var node = Assert.IsType<IpldList>(Read("""["a",-5,true,false,null,{"k":[]}]"""));
+        var read = Read("""["a",-5,true,false,null,{"k":[]}]""");
+        var node = Assert.IsType<IpldList>(read);
 
-        Assert.Equal("a", Assert.IsType<IpldString>(node.Items[0]).Value);
-        Assert.Equal(-5, Assert.IsType<IpldInteger>(node.Items[1]).Value);
-        Assert.True(Assert.IsType<IpldBoolean>(node.Items[2]).Value);
-        Assert.False(Assert.IsType<IpldBoolean>(node.Items[3]).Value);
+        var text = Assert.IsType<IpldString>(node.Items[0]).Value;
+        Assert.Equal("a", text);
+        var number = Assert.IsType<IpldInteger>(node.Items[1]).Value;
+        Assert.Equal(-5, number);
+        var trueValue = Assert.IsType<IpldBoolean>(node.Items[2]).Value;
+        Assert.True(trueValue);
+        var falseValue = Assert.IsType<IpldBoolean>(node.Items[3]).Value;
+        Assert.False(falseValue);
         Assert.IsType<IpldNull>(node.Items[4]);
-        Assert.Empty(Assert.IsType<IpldMap>(node.Items[5]).Get<IpldList>("k").Items);
+        var mapItems = Assert.IsType<IpldMap>(node.Items[5]).Get<IpldList>("k").Items;
+        Assert.Empty(mapItems);
     }
 
     [Fact]
     public void Get_WithMissingOrMistypedField_Throws()
     {
-        var map = Assert.IsType<IpldMap>(Read("""{"a":1}"""));
+        var read = Read("""{"a":1}""");
+        var map = Assert.IsType<IpldMap>(read);
 
-        Assert.Contains(
-            "missing",
-            Assert.Throws<TwineFormatException>(() => map.Get<IpldInteger>("b")).Message,
-            StringComparison.Ordinal
-        );
-        Assert.Contains(
-            "wrong type",
-            Assert.Throws<TwineFormatException>(() => map.Get<IpldString>("a")).Message,
-            StringComparison.Ordinal
-        );
+        var missingMessage = Assert
+            .Throws<TwineFormatException>(() => map.Get<IpldInteger>("b"))
+            .Message;
+        Assert.Contains("missing", missingMessage, StringComparison.Ordinal);
+        var wrongTypeMessage = Assert
+            .Throws<TwineFormatException>(() => map.Get<IpldString>("a"))
+            .Message;
+        Assert.Contains("wrong type", wrongTypeMessage, StringComparison.Ordinal);
     }
 
     #endregion
 
-    private static IpldNode Read(string json) => DagJson.Read(JsonElement.Parse(json));
+    private static IpldNode Read(string json)
+    {
+        var element = JsonElement.Parse(json);
+        return DagJson.Read(element);
+    }
 }

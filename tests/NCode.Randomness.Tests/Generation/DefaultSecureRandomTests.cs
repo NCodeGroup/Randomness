@@ -44,7 +44,10 @@ public sealed class DefaultSecureRandomTests : IDisposable
 
         for (var i = 0; i < 1000; i++)
         {
-            Assert.True(seen.Add(Convert.ToHexString(random.GetBytes(16))));
+            var bytes = random.GetBytes(16);
+            var hex = Convert.ToHexString(bytes);
+            var added = seen.Add(hex);
+            Assert.True(added);
         }
     }
 
@@ -52,32 +55,42 @@ public sealed class DefaultSecureRandomTests : IDisposable
     public void Fill_WithSameEntropy_IsReproducible()
     {
         using var first = Create();
+        var secondEntropy = new CountingEntropyInput();
+        var secondPool = new BeaconEntropyPool();
+        var secondOptions = Options();
         using var second = new DefaultSecureRandom(
-            new CountingEntropyInput(),
-            new BeaconEntropyPool(),
-            Options(),
+            secondEntropy,
+            secondPool,
+            secondOptions,
             Time,
             Telemetry.Metrics
         );
 
-        Assert.Equal(first.GetBytes(100), second.GetBytes(100));
+        var firstBytes = first.GetBytes(100);
+        var secondBytes = second.GetBytes(100);
+        Assert.Equal(firstBytes, secondBytes);
     }
 
     [Fact]
     public void Fill_WithBeaconEntropy_DiffersFromWithout()
     {
         var mixed = new BeaconEntropyPool();
-        mixed.Mix(Pulses.Create("test", 1, Pulses.Epoch));
+        var pulse = Pulses.Create("test", 1, Pulses.Epoch);
+        mixed.Mix(pulse);
         using var plain = Create();
+        var diversifiedEntropy = new CountingEntropyInput();
+        var diversifiedOptions = Options();
         using var diversified = new DefaultSecureRandom(
-            new CountingEntropyInput(),
+            diversifiedEntropy,
             mixed,
-            Options(),
+            diversifiedOptions,
             Time,
             Telemetry.Metrics
         );
 
-        Assert.NotEqual(plain.GetBytes(64), diversified.GetBytes(64));
+        var plainBytes = plain.GetBytes(64);
+        var diversifiedBytes = diversified.GetBytes(64);
+        Assert.NotEqual(plainBytes, diversifiedBytes);
     }
 
     [Fact]
@@ -88,7 +101,8 @@ public sealed class DefaultSecureRandomTests : IDisposable
         random.GetBytes(8);
         var calls = Entropy.Calls;
 
-        Pool.Mix(Pulses.Create("test", 1, Pulses.Epoch));
+        var pulse = Pulses.Create("test", 1, Pulses.Epoch);
+        Pool.Mix(pulse);
         random.GetBytes(8);
 
         Assert.Equal(calls + 1, Entropy.Calls);
@@ -99,22 +113,27 @@ public sealed class DefaultSecureRandomTests : IDisposable
     public void Fill_AfterReseed_DiscardsBufferedBytes()
     {
         using var reference = Create();
+        var reseededEntropy = new CountingEntropyInput();
+        var reseededOptions = Options();
         using var reseeded = new DefaultSecureRandom(
-            new CountingEntropyInput(),
+            reseededEntropy,
             Pool,
-            Options(),
+            reseededOptions,
             Time,
             Telemetry.Metrics
         );
         var expected = reference.GetBytes(16);
         reference.GetBytes(16);
         var buffered = reference.GetBytes(16);
-        Assert.Equal(expected, reseeded.GetBytes(16));
+        var firstReseeded = reseeded.GetBytes(16);
+        Assert.Equal(expected, firstReseeded);
 
-        Pool.Mix(Pulses.Create("test", 1, Pulses.Epoch));
+        var pulse = Pulses.Create("test", 1, Pulses.Epoch);
+        Pool.Mix(pulse);
         reseeded.GetBytes(16);
 
-        Assert.NotEqual(buffered, reseeded.GetBytes(16));
+        var secondReseeded = reseeded.GetBytes(16);
+        Assert.NotEqual(buffered, secondReseeded);
     }
 
     [Fact]
@@ -124,7 +143,8 @@ public sealed class DefaultSecureRandomTests : IDisposable
         using var random = Create();
         random.GetBytes(8);
 
-        Time.Advance(TimeSpan.FromMinutes(1));
+        var interval = TimeSpan.FromMinutes(1);
+        Time.Advance(interval);
         random.GetBytes(8);
 
         AssertReseed(reseeds, ReseedReasons.Interval);
@@ -137,10 +157,12 @@ public sealed class DefaultSecureRandomTests : IDisposable
         using var random = Create();
         random.GetBytes(8);
 
-        Time.Advance(TimeSpan.FromSeconds(59));
+        var shortInterval = TimeSpan.FromSeconds(59);
+        Time.Advance(shortInterval);
         random.GetBytes(8);
 
-        Assert.Empty(reseeds.GetMeasurementSnapshot());
+        var measurements = reseeds.GetMeasurementSnapshot();
+        Assert.Empty(measurements);
     }
 
     [Fact]
@@ -151,7 +173,8 @@ public sealed class DefaultSecureRandomTests : IDisposable
 
         random.GetBytes(64);
         random.GetBytes(64);
-        Assert.Empty(reseeds.GetMeasurementSnapshot());
+        var measurements = reseeds.GetMeasurementSnapshot();
+        Assert.Empty(measurements);
         random.GetBytes(1);
 
         AssertReseed(reseeds, ReseedReasons.Volume);
@@ -179,7 +202,8 @@ public sealed class DefaultSecureRandomTests : IDisposable
 
         Parallel.For(0, 64, _ => random.GetBytes(DrbgShard.BufferLength + 3));
 
-        Assert.NotEmpty(random.GetBytes(1));
+        var bytes = random.GetBytes(1);
+        Assert.NotEmpty(bytes);
     }
 
     [Fact]
@@ -196,7 +220,8 @@ public sealed class DefaultSecureRandomTests : IDisposable
     public void Fill_OnShardDisposedWithBytesBuffered_ThrowsInsteadOfServingZeros()
     {
         using var shard = new DrbgShard(0, Entropy, Pool, Time);
-        var policy = ReseedPolicy.From(new RandomnessOptions());
+        var options = new RandomnessOptions();
+        var policy = ReseedPolicy.From(options);
         shard.Fill(new byte[1], policy);
 
         shard.Dispose();
@@ -215,12 +240,16 @@ public sealed class DefaultSecureRandomTests : IDisposable
 
     private static void AssertReseed(MetricCollector<long> reseeds, string reason)
     {
-        var measurement = Assert.Single(reseeds.GetMeasurementSnapshot());
+        var measurements = reseeds.GetMeasurementSnapshot();
+        var measurement = Assert.Single(measurements);
         Assert.Equal(reason, measurement.Tags[RandomnessMetrics.ReasonTag]);
     }
 
-    private DefaultSecureRandom Create(Action<RandomnessOptions>? configure = null) =>
-        new(Entropy, Pool, Options(configure), Time, Telemetry.Metrics);
+    private DefaultSecureRandom Create(Action<RandomnessOptions>? configure = null)
+    {
+        var options = Options(configure);
+        return new(Entropy, Pool, options, Time, Telemetry.Metrics);
+    }
 
     private MetricCollector<long> CreateReseedCollector() =>
         new(

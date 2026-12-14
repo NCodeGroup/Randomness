@@ -34,9 +34,16 @@ internal sealed class RandomnessMetrics
 
     private Counter<long> Reseeds { get; }
 
-    public void RecordPulse(string beacon, string outcome) =>
-        Pulses.Add(1, new(BeaconTag, beacon), new(OutcomeTag, outcome));
+    public void RecordPulse(string beacon, string outcome)
+    {
+        KeyValuePair<string, object?> beaconTag = new(BeaconTag, beacon);
+        KeyValuePair<string, object?> outcomeTag = new(OutcomeTag, outcome);
+        Pulses.Add(1, beaconTag, outcomeTag);
+    }
 
-    public void RecordReseed(string reason) =>
-        Reseeds.Add(1, new KeyValuePair<string, object?>(ReasonTag, reason));
+    public void RecordReseed(string reason)
+    {
+        var reasonTag = new KeyValuePair<string, object?>(ReasonTag, reason);
+        Reseeds.Add(1, reasonTag);
+    }
 }

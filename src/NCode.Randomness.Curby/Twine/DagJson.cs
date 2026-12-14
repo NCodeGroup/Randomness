@@ -21,7 +21,7 @@ internal static class DagJson
         {
             JsonValueKind.Object => ReadObject(element),
             JsonValueKind.Array => ReadArray(element),
-            JsonValueKind.String => new IpldString(element.GetString() ?? string.Empty),
+            JsonValueKind.String => ReadString(element),
             JsonValueKind.Number => ReadNumber(element),
             JsonValueKind.True => new IpldBoolean(true),
             JsonValueKind.False => new IpldBoolean(false),
@@ -49,10 +49,12 @@ internal static class DagJson
         foreach (var property in element.EnumerateObject())
         {
             var value = Read(property.Value);
-            entries.Add(KeyValuePair.Create(property.Name, value));
+            var entry = KeyValuePair.Create(property.Name, value);
+            entries.Add(entry);
         }
 
-        return new IpldMap(entries.MoveToImmutable());
+        var immutableEntries = entries.MoveToImmutable();
+        return new IpldMap(immutableEntries);
     }
 
     private static IpldNode ReadReserved(JsonElement element, int keyCount)
@@ -60,12 +62,16 @@ internal static class DagJson
         var value = element.GetProperty(Reserved);
         if (keyCount == 1 && value.ValueKind == JsonValueKind.String)
         {
-            return new IpldLink(Cid.Parse(value.GetString() ?? string.Empty));
+            var linkText = value.GetString() ?? string.Empty;
+            var link = Cid.Parse(linkText);
+            return new IpldLink(link);
         }
 
         if (keyCount == 1 && IsBytes(value, out var bytes))
         {
-            return new IpldBytes(DecodeBase64(bytes.GetString() ?? string.Empty));
+            var bytesText = bytes.GetString() ?? string.Empty;
+            var decoded = DecodeBase64(bytesText);
+            return new IpldBytes(decoded);
         }
 
         throw new TwineFormatException("A map with the key '/' must be a link or bytes.");
@@ -82,13 +88,22 @@ internal static class DagJson
 
     private static IpldList ReadArray(JsonElement element)
     {
-        var items = ImmutableArray.CreateBuilder<IpldNode>(element.GetArrayLength());
+        var length = element.GetArrayLength();
+        var items = ImmutableArray.CreateBuilder<IpldNode>(length);
         foreach (var item in element.EnumerateArray())
         {
-            items.Add(Read(item));
+            var node = Read(item);
+            items.Add(node);
         }
 
-        return new IpldList(items.MoveToImmutable());
+        var list = items.MoveToImmutable();
+        return new IpldList(list);
+    }
+
+    private static IpldString ReadString(JsonElement element)
+    {
+        var value = element.GetString() ?? string.Empty;
+        return new IpldString(value);
     }
 
     /// <summary>
@@ -138,13 +153,8 @@ internal static class DagJson
         var bytes = buffer[..written];
         // Convert skips white space and accepts nonzero unused bits; re-encoding refuses both, so each value has one
         // spelling.
-        if (
-            !string.Equals(
-                Convert.ToBase64String(bytes).TrimEnd('='),
-                text,
-                StringComparison.Ordinal
-            )
-        )
+        var reencoded = Convert.ToBase64String(bytes).TrimEnd('=');
+        if (!string.Equals(reencoded, text, StringComparison.Ordinal))
         {
             throw new TwineFormatException("DAG-JSON bytes are not in canonical base64.");
         }

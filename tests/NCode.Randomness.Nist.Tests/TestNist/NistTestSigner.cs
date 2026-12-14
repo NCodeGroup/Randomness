@@ -27,10 +27,11 @@ internal sealed class NistTestSigner : IDisposable
             HashAlgorithmName.SHA512,
             RSASignaturePadding.Pkcs1
         );
-        using var certificate = request.CreateSelfSigned(
-            notBefore ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            notAfter ?? new DateTimeOffset(2027, 12, 31, 0, 0, 0, TimeSpan.Zero)
-        );
+        var certificateNotBefore = notBefore
+            ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var certificateNotAfter = notAfter
+            ?? new DateTimeOffset(2027, 12, 31, 0, 0, 0, TimeSpan.Zero);
+        using var certificate = request.CreateSelfSigned(certificateNotBefore, certificateNotAfter);
         Der = certificate.RawData;
         var pem = PemEncoding.WriteString("CERTIFICATE", Der);
         Pem = Encoding.ASCII.GetBytes(pem);

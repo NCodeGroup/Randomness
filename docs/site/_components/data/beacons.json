@@ -1,5 +1,5 @@
 {
-  "$comment": "The beacons of NCode.Randomness, drawn by BeaconMatrix.astro on /reference/beacons/, one card per beacon, in this order. `name` is the name the beacon registers under. Booleans: hashChained, precommitment and fullyInProcess. Text fields take `code` and [links](/x/). `adr` links the beacon's decision record as [ADR-<number>: <title>](<the record on main>), with the title from the record's first line, which build/Assert-BeaconDecisions.ps1 checks.",
+  "$comment": "The beacons of NCode.Randomness, drawn by BeaconMatrix.astro on /reference/beacons/, one card per beacon, in this order. `name` is the name the beacon registers under. Booleans: hashChained, precommitment and fullyInProcess. Text fields take `code` and [links](/x/). `adr` links the beacon's decision record by its number alone, as [ADR-<number>](<the record on main>): the site's build shows the record's title and fails a link to a record the repository does not have.",
   "beacons": [
     {
       "id": "curby",
@@ -18,7 +18,7 @@
       "hashChained": true,
       "precommitment": true,
       "fullyInProcess": true,
-      "adr": "[ADR-1003: CURBy pulses are verified against a pinned chain before any byte is used](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1003-curby-pulses-are-verified-against-a-pinned-chain-before-any-byte-is-used.md)"
+      "adr": "[ADR-1003](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1003-curby-pulses-are-verified-against-a-pinned-chain-before-any-byte-is-used.md)"
     },
     {
       "id": "curby-q",
@@ -37,7 +37,7 @@
       "hashChained": true,
       "precommitment": true,
       "fullyInProcess": false,
-      "adr": "[ADR-1007: CURBy-Q rounds are verified as CURBy's client verifies them, and their extraction is left to curby_verify](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1007-curby-q-rounds-are-verified-as-curbys-client-verifies-them-and-their-extraction-is-left-to-curby-verify.md)"
+      "adr": "[ADR-1007](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1007-curby-q-rounds-are-verified-as-curbys-client-verifies-them-and-their-extraction-is-left-to-curby-verify.md)"
     },
     {
       "id": "nist",
@@ -56,7 +56,7 @@
       "hashChained": true,
       "precommitment": true,
       "fullyInProcess": true,
-      "adr": "[ADR-1009: NIST pulses are verified against pinned certificates and their hash chain before any byte is used](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1009-nist-pulses-are-verified-against-pinned-certificates-and-their-hash-chain-before-any-byte-is-used.md)"
+      "adr": "[ADR-1009](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1009-nist-pulses-are-verified-against-pinned-certificates-and-their-hash-chain-before-any-byte-is-used.md)"
     },
     {
       "id": "drand",
@@ -75,7 +75,7 @@
       "hashChained": false,
       "precommitment": false,
       "fullyInProcess": true,
-      "adr": "[ADR-1010: drand rounds are verified against the pinned quicknet key with a managed BLS12-381 library](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1010-drand-rounds-are-verified-against-the-pinned-quicknet-key-with-a-managed-bls12-381-library.md)"
+      "adr": "[ADR-1010](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1010-drand-rounds-are-verified-against-the-pinned-quicknet-key-with-a-managed-bls12-381-library.md)"
     },
     {
       "id": "drand-default",
@@ -94,7 +94,7 @@
       "hashChained": false,
       "precommitment": false,
       "fullyInProcess": true,
-      "adr": "[ADR-1020: drand's default chain is a beacon of its own beside quicknet, and evmnet is left out](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md)"
+      "adr": "[ADR-1020](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md)"
     }
   ]
 }

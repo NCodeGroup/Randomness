@@ -20,9 +20,8 @@ internal sealed class BeaconHealthCheck(IBeaconStatus status) : IHealthCheck
     {
         if (Status.Mode == BeaconMode.Offline)
         {
-            return Task.FromResult(
-                HealthCheckResult.Healthy("Beacons are offline by configuration.")
-            );
+            var offline = HealthCheckResult.Healthy("Beacons are offline by configuration.");
+            return Task.FromResult(offline);
         }
 
         var beacons = Status.Beacons;

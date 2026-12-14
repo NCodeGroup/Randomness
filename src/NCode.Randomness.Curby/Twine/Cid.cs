@@ -45,7 +45,8 @@ internal sealed class Cid : IEquatable<Cid>
             );
         }
 
-        var bytes = Base32.Decode(text.AsSpan(1));
+        var encoded = text.AsSpan(1);
+        var bytes = Base32.Decode(encoded);
         ThrowIfNotTwine(bytes);
 
         return new Cid(text, bytes);
@@ -55,7 +56,9 @@ internal sealed class Cid : IEquatable<Cid>
     {
         ThrowIfNotTwine(bytes);
 
-        return new Cid("b" + Base32.Encode(bytes), bytes.ToArray());
+        var text = "b" + Base32.Encode(bytes);
+        var copy = bytes.ToArray();
+        return new Cid(text, copy);
     }
 
     public static Cid ForBlock(ReadOnlySpan<byte> block)

@@ -28,9 +28,8 @@ public static class RandomnessBuilderExtensions
             where TBeacon : class, IRandomnessBeacon
         {
             ArgumentNullException.ThrowIfNull(builder);
-            builder.Services.TryAddEnumerable(
-                ServiceDescriptor.Singleton<IRandomnessBeacon, TBeacon>()
-            );
+            var descriptor = ServiceDescriptor.Singleton<IRandomnessBeacon, TBeacon>();
+            builder.Services.TryAddEnumerable(descriptor);
             return builder;
         }
     }

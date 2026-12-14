@@ -91,7 +91,8 @@ internal sealed class TwineDocument
         // The CID hashes all of data, and the signature covers only content: any other member would let a server
         // change the CID, which is the randomness, without touching what is signed.
         RequireExactly(data, "data", "content", "signature");
-        var computed = Cid.ForBlock(DagCbor.Encode(data));
+        var block = DagCbor.Encode(data);
+        var computed = Cid.ForBlock(block);
         if (!computed.Equals(declared))
         {
             throw new TwineFormatException(
@@ -171,7 +172,8 @@ internal sealed class TwineDocument
     /// </summary>
     public byte[] ContentMultihash()
     {
-        var digest = Sha3.HashData512(DagCbor.Encode(Content));
+        var encoded = DagCbor.Encode(Content);
+        var digest = Sha3.HashData512(encoded);
         return [Cid.Sha3_512Code, Cid.DigestLength, .. digest];
     }
 }

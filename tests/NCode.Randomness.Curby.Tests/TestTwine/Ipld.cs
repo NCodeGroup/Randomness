@@ -11,8 +11,14 @@ namespace NCode.Randomness.Curby.Tests.TestTwine;
 /// </summary>
 internal static class Ipld
 {
-    public static IpldMap Map(params (string Key, IpldNode Value)[] entries) =>
-        new([.. entries.Select(entry => KeyValuePair.Create(entry.Key, entry.Value))]);
+    public static IpldMap Map(params (string Key, IpldNode Value)[] entries)
+    {
+        ImmutableArray<KeyValuePair<string, IpldNode>> pairs =
+        [
+            .. entries.Select(entry => KeyValuePair.Create(entry.Key, entry.Value)),
+        ];
+        return new(pairs);
+    }
 
     public static IpldList List(params IpldNode[] items) => new([.. items]);
 
@@ -28,10 +34,8 @@ internal static class Ipld
 
     public static IpldMap With(this IpldMap map, string key, IpldNode value)
     {
-        var entries = map
-            .Entries.Where(entry => entry.Key != key)
-            .ToImmutableArray()
-            .Add(KeyValuePair.Create(key, value));
+        var added = KeyValuePair.Create(key, value);
+        var entries = map.Entries.Where(entry => entry.Key != key).ToImmutableArray().Add(added);
         return new IpldMap(entries);
     }
 }

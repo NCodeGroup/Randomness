@@ -66,7 +66,8 @@ internal sealed class TwinePulse
             );
         }
 
-        JwsRs256.Verify(document.Signature, chain.Key, document.ContentMultihash());
+        var multihash = document.ContentMultihash();
+        JwsRs256.Verify(document.Signature, chain.Key, multihash);
 
         var index = content.Get<IpldInteger>("index").Value;
         if (index < 0)
@@ -95,8 +96,10 @@ internal sealed class TwinePulse
             throw new TwineFormatException("The pulse precommitment is not a SHA3-512 multihash.");
         }
 
-        var timestamp = ParseTimestamp(payload.Get<IpldString>("timestamp").Value);
-        return new TwinePulse(document.Cid, index, previous, salt, pre[2..].ToArray(), timestamp);
+        var timestampText = payload.Get<IpldString>("timestamp").Value;
+        var timestamp = ParseTimestamp(timestampText);
+        var precommitment = pre[2..].ToArray();
+        return new TwinePulse(document.Cid, index, previous, salt, precommitment, timestamp);
     }
 
     /// <summary>

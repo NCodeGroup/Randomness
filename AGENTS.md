@@ -25,10 +25,10 @@ Run from the repository root in PowerShell 7.6 or later.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
-- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): `dotnet tool restore`, the sample keys, README samples, API map and beacon decisions checks, each tested offline first, the native AOT script's offline check `./build/Test-TestAot.ps1`, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): `dotnet tool restore`, the sample keys, README samples, API map and nested calls checks, each tested offline first, the native AOT script's offline check `./build/Test-TestAot.ps1`, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
 - Native AOT: `./build/Test-Aot.ps1` publishes `tests/NCode.Randomness.AotSmoke` with `PublishAot` and runs it; CI's `aot` job runs it, and the gate doesn't, because it needs the platform's native toolchain (the C++ build tools on Windows, `clang` and `zlib1g-dev` on Linux). The gate runs `./build/Test-TestAot.ps1`, which tests that script with a fake `dotnet` ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md))
 - Samples: `dotnet mdsnippets` copies the README samples from the tests
-- Site: with [NCodeGroup/docs](https://github.com/NCodeGroup/docs) cloned into a folder named `docs` beside the main checkout and set up as its README says, and Node.js on `PATH` at the version its `.node-version` names, `node build/site.mjs build --out <folder>` builds the documentation site from `docs/site/` into a folder outside this repository, `node build/site.mjs check --out <folder>` loads each page of that build at 1440, 1280, 1024 and 390 px and names every element that leaves its content column, and `node build/site.mjs dev` serves it; the launcher finds the toolchain from the main checkout and from a plan's worktree alike, and none of them writes here. A session whose shell has no `node` on `PATH` gets the release the toolchain's `.node-version` names through nvs, such as `. nvs.ps1 use <version>` in the same command as the build or the check, because the Landing section's `prelude` is `none` and the plan's checks run in a fresh shell
+- Site: with [NCodeGroup/docs](https://github.com/NCodeGroup/docs) cloned into a folder named `docs` beside the main checkout and set up as its README says, and Node.js on `PATH` at the version its `.node-version` names, `node build/site.mjs build --out <folder>` builds the documentation site from `docs/site/` into a folder outside this repository, `node build/site.mjs check --out <folder>` loads each page of that build at 1440, 1280, 1024 and 390 px and names every element that leaves its content column and every sidebar label that takes more than one line, and `node build/site.mjs dev` serves it; the launcher finds the toolchain from the main checkout and from a plan's worktree alike, and none of them writes here. A session whose shell has no `node` on `PATH` gets the release the toolchain's `.node-version` names through nvs, such as `. nvs.ps1 use <version>` in the same command as the build or the check, because the Landing section's `prelude` is `none` and the plan's checks run in a fresh shell
 
 ## Landing
 
@@ -73,6 +73,12 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - Fixtures in `tests/NCode.Randomness.Curby.Tests/Fixtures/`, `tests/NCode.Randomness.Nist.Tests/Fixtures/` and
   `tests/NCode.Randomness.Drand.Tests/Fixtures/` are documents CURBy, NIST and drand served, byte for byte: never edit
   them; fetch them again with the commands in their README.
+- Each member of a served document that a verifier requires to be a string, and reads with `GetString()` once it has
+  checked that it is one, such as `member.ValueKind == JsonValueKind.String ? member.GetString() : null`, has a test
+  that gives it a value that is not a string, such as a number, and expects the adapter's own exception, such as
+  `DrandFormatException`: without that test the coverage report shows one of the check's two branches taken, and
+  removing the check would make `GetString()` throw `InvalidOperationException` with no test failing, while an
+  adapter must fail closed on malformed served data with its own exception.
 - The C# samples in `README.md` and the four `src/*/README.md` are copied by MarkdownSnippets from
   `tests/NCode.Randomness.Readme.Tests/ReadmeSamplesTests.cs` and `TokenService.cs`
   ([ADR-1014](docs/decisions/1014-readme-samples-are-compiled-tests-that-markdownsnippets-copies-into-the-readmes.md)):
@@ -122,9 +128,10 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   `docs/site/_components/data/api-map.json`, lists every line of `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`
   of the four packages in exactly one entry, and `./build/gate.ps1` checks it with `build/Assert-ApiMap.ps1`: a change
   that adds a public member adds its entry. A change to a beacon's checks, cadence or settings updates its entry in
-  `docs/site/_components/data/beacons.json`, whose `adr` links the beacon's decision record as
-  `[ADR-<number>: <title>](<the record on main>)`, with the title from the record's first line, which
-  `./build/gate.ps1` checks with `build/Assert-BeaconDecisions.ps1`.
+  `docs/site/_components/data/beacons.json`, whose `adr` links the beacon's decision record by its number alone, as
+  `[ADR-<number>](<the record on main>)`: the site's build shows the record's title, read from its first line, and
+  fails a link to a record this repository does not have or whose number is not the link's (NCodeGroup/docs
+  `CONTRACT.md` section 7).
 - Tests are hermetic. The live tests against CURBy, NIST and drand run only with `NCODE_RANDOMNESS_LIVE_TESTS=1`:
   `dotnet test tests/NCode.Randomness.Curby.Tests --filter "FullyQualifiedName~CurbyLiveTests"`,
   `dotnet test tests/NCode.Randomness.Nist.Tests --filter "FullyQualifiedName~NistLiveTests"` and
@@ -140,16 +147,23 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   assembly build an unverified instance, and `csharp.instructions.md` asks for one only where it can express the type.
 - All four packages are trimmable and AOT compatible, and stay so: library code uses no reflection, dynamic code or
   `Type.GetType` the trimmer cannot see, a trim or AOT warning is fixed in the code and never suppressed, one that
-  cannot be fixed is annotated with `RequiresUnreferencedCode` or `RequiresDynamicCode` and its reason, each package
-  binds its configuration with the source generator (`EnableConfigurationBindingGenerator`), and a new public member
-  with a run-time path of its own gets a line in `tests/NCode.Randomness.AotSmoke/Program.cs`
+  cannot be fixed is annotated with `RequiresUnreferencedCode` or `RequiresDynamicCode` and its reason, and each
+  package binds its configuration with the source generator (`EnableConfigurationBindingGenerator`). Every new public
+  method, constructor, operator, and property or indexer with a body of its own gets a line in
+  `tests/NCode.Randomness.AotSmoke/Program.cs` that runs it and checks its result, whatever it does, pure arithmetic
+  such as `DrandRounds.RoundAt` included. A member that only holds a value gets none: a constant, an enum member, a
+  field, an auto-property, and the members a record's positional parameters declare
   ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 - The template's rule against nesting a call inside another call's arguments (`csharp.instructions.md`) covers every
   form an argument takes: a call, a `new X(...)` or `new X { ... }`, an operand inside one such as
   `"80" + new string('0', 94)`, an interpolation hole such as `{string.Join(" ", parts)}`, and each value an assertion
   takes, such as `Assert.Equal(expected, Build())`. Hoist it into a named local; the local can't share a name with a
   pattern or lambda variable of the same method, even one an earlier lambda declared (CS0136). The body of a lambda is
-  left alone.
+  left alone, and so is an argument where no local can be declared, such as a field's initializer or a `base(...)`
+  call. Hoist the calls in the order they ran, one at a time, so a read that failed after another call still fails after
+  it: an object initializer's members are read and decoded member by member, never all the reads first.
+  `./build/gate.ps1` checks the rule with `build/Assert-NestedCalls.ps1`, which reads the syntax tree of every C#
+  file Git tracks, or neither tracks nor ignores, and fails each argument that nests a call, on any line.
 - A clone of NCodeGroup/docs at another commit than the one `.github/workflows/docs.yml` pins can report layout
   problems in the sidebar labels that CI's pinned build does not: check out the pinned commit before reading what
   `node build/site.mjs check` reports as a defect of a page.

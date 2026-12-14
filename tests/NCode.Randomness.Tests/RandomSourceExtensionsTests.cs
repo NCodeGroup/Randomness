@@ -54,7 +54,8 @@ public class RandomSourceExtensionsTests
     [Fact]
     public void NextInteger_WithoutBoundsForUInt128_ReadsSixteenBytes()
     {
-        var source = new ScriptedRandomSource([.. Enumerable.Repeat((byte)0xFF, 16)]);
+        byte[] allBitsSet = [.. Enumerable.Repeat((byte)0xFF, 16)];
+        var source = new ScriptedRandomSource(allBitsSet);
 
         var value = source.NextInteger<UInt128>();
 
@@ -155,11 +156,13 @@ public class RandomSourceExtensionsTests
     [Fact]
     public void NextDouble_WithAllBitsSet_IsBelowOne()
     {
-        var source = new ScriptedRandomSource([.. Enumerable.Repeat((byte)0xFF, 8)]);
+        byte[] allBitsSet = [.. Enumerable.Repeat((byte)0xFF, 8)];
+        var source = new ScriptedRandomSource(allBitsSet);
 
         var value = source.NextDouble();
 
-        Assert.Equal(1.0 - Math.Pow(2, -53), value);
+        var expected = 1.0 - Math.Pow(2, -53);
+        Assert.Equal(expected, value);
     }
 
     [Fact]
@@ -167,7 +170,9 @@ public class RandomSourceExtensionsTests
     {
         var source = new ScriptedRandomSource(new byte[8]);
 
-        Assert.Equal(0.0, source.NextDouble());
+        var value = source.NextDouble();
+
+        Assert.Equal(0.0, value);
     }
 
     [Fact]
@@ -177,7 +182,8 @@ public class RandomSourceExtensionsTests
 
         var value = source.NextSingle();
 
-        Assert.Equal(1.0f - MathF.Pow(2, -24), value);
+        var expected = 1.0f - MathF.Pow(2, -24);
+        Assert.Equal(expected, value);
     }
 
     #endregion
@@ -192,7 +198,9 @@ public class RandomSourceExtensionsTests
     {
         var source = new ScriptedRandomSource(input);
 
-        Assert.Equal(expected, source.NextBoolean());
+        var actual = source.NextBoolean();
+
+        Assert.Equal(expected, actual);
     }
 
     #endregion
@@ -202,7 +210,8 @@ public class RandomSourceExtensionsTests
     [Fact]
     public void NextGuid_Always_IsVersionFourWithTheRfcVariant()
     {
-        var source = new ScriptedRandomSource([.. Enumerable.Repeat((byte)0xFF, 16)]);
+        byte[] allBitsSet = [.. Enumerable.Repeat((byte)0xFF, 16)];
+        var source = new ScriptedRandomSource(allBitsSet);
 
         var guid = source.NextGuid();
 
@@ -331,7 +340,9 @@ public class RandomSourceExtensionsTests
         var source = new ScriptedRandomSource(0x05);
         var random = source.AsRandom();
 
-        Assert.Equal(5, random.Next(10));
+        var value = random.Next(10);
+
+        Assert.Equal(5, value);
     }
 
     [Fact]
@@ -339,10 +350,15 @@ public class RandomSourceExtensionsTests
     {
         var random = new ScriptedRandomSource().AsRandom();
 
-        Assert.Equal(7, random.Next(7, 7));
-        Assert.Equal(7L, random.NextInt64(7, 7));
-        Assert.Equal(0, random.Next(0));
-        Assert.Equal(0L, random.NextInt64(0));
+        var next = random.Next(7, 7);
+        var nextInt64 = random.NextInt64(7, 7);
+        var nextZero = random.Next(0);
+        var nextInt64Zero = random.NextInt64(0);
+
+        Assert.Equal(7, next);
+        Assert.Equal(7L, nextInt64);
+        Assert.Equal(0, nextZero);
+        Assert.Equal(0L, nextInt64Zero);
     }
 
     [Fact]
@@ -351,9 +367,13 @@ public class RandomSourceExtensionsTests
         var source = new ScriptedRandomSource([0x01, 0x01, .. new byte[4], .. new byte[8]]);
         var random = source.AsRandom();
 
-        Assert.Equal(-4, random.Next(-5, 5));
-        Assert.Equal(1L, random.NextInt64(0, 1L << 40));
-        Assert.Equal(0L, random.NextInt64());
+        var next = random.Next(-5, 5);
+        var nextInt64 = random.NextInt64(0, 1L << 40);
+        var nextUnbounded = random.NextInt64();
+
+        Assert.Equal(-4, next);
+        Assert.Equal(1L, nextInt64);
+        Assert.Equal(0L, nextUnbounded);
         Assert.Equal(0, source.Remaining);
     }
 
@@ -386,14 +406,18 @@ public class RandomSourceExtensionsTests
         var bytes = new byte[3];
         Span<byte> span = stackalloc byte[3];
 
-        Assert.Equal(0.0, random.NextDouble());
-        Assert.Equal(0.0f, random.NextSingle());
-        Assert.Equal(0, random.Next());
+        var doubleValue = random.NextDouble();
+        var singleValue = random.NextSingle();
+        var intValue = random.Next();
         random.NextBytes(bytes);
         random.NextBytes(span);
+        var spanBytes = span.ToArray();
 
+        Assert.Equal(0.0, doubleValue);
+        Assert.Equal(0.0f, singleValue);
+        Assert.Equal(0, intValue);
         Assert.Equal([9, 8, 7], bytes);
-        Assert.Equal([6, 5, 4], span.ToArray());
+        Assert.Equal([6, 5, 4], spanBytes);
     }
 
     [Fact]
@@ -404,7 +428,9 @@ public class RandomSourceExtensionsTests
 
         random.Shuffle(values);
 
-        Assert.Equal(Enumerable.Range(0, 100), values.Order());
+        var expected = Enumerable.Range(0, 100);
+        var ordered = values.Order();
+        Assert.Equal(expected, ordered);
     }
 
     #endregion
@@ -427,11 +453,9 @@ public class RandomSourceExtensionsTests
 
         const double expected = draws / 6.0;
         var chiSquare = counts.Sum(count => Math.Pow(count - expected, 2) / expected);
+        var message = $"chi-square {chiSquare} for counts {string.Join(", ", counts)}";
         // The 0.999 quantile of the chi-square distribution with 5 degrees of freedom.
-        Assert.True(
-            chiSquare < 20.515,
-            $"chi-square {chiSquare} for counts {string.Join(", ", counts)}"
-        );
+        Assert.True(chiSquare < 20.515, message);
     }
 
     #endregion

@@ -10,7 +10,9 @@ public class RandomnessOptionsValidatorTests
     [Fact]
     public void Validate_WithDefaults_Succeeds()
     {
-        var result = new RandomnessOptionsValidator().Validate(null, new RandomnessOptions());
+        var options = new RandomnessOptions();
+
+        var result = new RandomnessOptionsValidator().Validate(null, options);
 
         Assert.True(result.Succeeded);
     }
@@ -26,7 +28,8 @@ public class RandomnessOptionsValidatorTests
     public void Validate_WithNegativePeriod_NamesTheKey(string key)
     {
         var options = new RandomnessOptions();
-        typeof(RandomnessOptions).GetProperty(key)?.SetValue(options, TimeSpan.FromSeconds(-1));
+        var negativePeriod = TimeSpan.FromSeconds(-1);
+        typeof(RandomnessOptions).GetProperty(key)?.SetValue(options, negativePeriod);
 
         var result = new RandomnessOptionsValidator().Validate(null, options);
 
@@ -182,7 +185,8 @@ public class RandomnessOptionsValidatorTests
 
         var result = new RandomnessOptionsValidator().Validate(null, options);
 
-        Assert.Equal(2, result.Failures?.Count());
+        var failureCount = result.Failures?.Count();
+        Assert.Equal(2, failureCount);
     }
 
     #endregion

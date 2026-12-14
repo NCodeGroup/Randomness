@@ -23,20 +23,20 @@ public class VerifiableRandomTests
     [Fact]
     public void Create_WithReferencePulse_MatchesTheReferenceBytes()
     {
-        using var draw = VerifiableRandom.Create(CreateReferencePulse(), Context);
+        var pulse = CreateReferencePulse();
+        using var draw = VerifiableRandom.Create(pulse, Context);
 
         var bytes = draw.GetBytes(32);
 
-        Assert.Equal(
-            "e43e360c9e2b9cd6a094e04a64e65922a3581ba6864da1cb1490244522f9986e",
-            Convert.ToHexStringLower(bytes)
-        );
+        var hex = Convert.ToHexStringLower(bytes);
+        Assert.Equal("e43e360c9e2b9cd6a094e04a64e65922a3581ba6864da1cb1490244522f9986e", hex);
     }
 
     [Fact]
     public void Create_WithReferencePulse_MatchesTheReferenceIntegersAndShuffle()
     {
-        using var draw = VerifiableRandom.Create(CreateReferencePulse(), Context);
+        var pulse = CreateReferencePulse();
+        using var draw = VerifiableRandom.Create(pulse, Context);
         draw.GetBytes(32);
         int[] values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -50,14 +50,19 @@ public class VerifiableRandomTests
     [Fact]
     public void Create_WhenReadInDifferentChunks_GivesTheSameStream()
     {
-        using var whole = VerifiableRandom.Create(CreateReferencePulse(), Context);
-        using var pieces = VerifiableRandom.Create(CreateReferencePulse(), Context);
+        var wholePulse = CreateReferencePulse();
+        using var whole = VerifiableRandom.Create(wholePulse, Context);
+        var piecesPulse = CreateReferencePulse();
+        using var pieces = VerifiableRandom.Create(piecesPulse, Context);
         var expected = whole.GetBytes(200);
 
         var actual = new byte[200];
-        pieces.Fill(actual.AsSpan(0, 1));
-        pieces.Fill(actual.AsSpan(1, 70));
-        pieces.Fill(actual.AsSpan(71, 129));
+        var firstChunk = actual.AsSpan(0, 1);
+        pieces.Fill(firstChunk);
+        var secondChunk = actual.AsSpan(1, 70);
+        pieces.Fill(secondChunk);
+        var thirdChunk = actual.AsSpan(71, 129);
+        pieces.Fill(thirdChunk);
 
         Assert.Equal(expected, actual);
     }
@@ -65,10 +70,14 @@ public class VerifiableRandomTests
     [Fact]
     public void Create_WithAnotherContext_GivesAnIndependentStream()
     {
-        using var first = VerifiableRandom.Create(CreateReferencePulse(), Context);
-        using var second = VerifiableRandom.Create(CreateReferencePulse(), Context + "-2");
+        var firstPulse = CreateReferencePulse();
+        using var first = VerifiableRandom.Create(firstPulse, Context);
+        var secondPulse = CreateReferencePulse();
+        using var second = VerifiableRandom.Create(secondPulse, Context + "-2");
 
-        Assert.NotEqual(first.GetBytes(32), second.GetBytes(32));
+        var firstBytes = first.GetBytes(32);
+        var secondBytes = second.GetBytes(32);
+        Assert.NotEqual(firstBytes, secondBytes);
     }
 
     [Fact]
@@ -86,7 +95,9 @@ public class VerifiableRandomTests
         using var first = VerifiableRandom.Create(pulse, Context);
         using var second = VerifiableRandom.Create(relabelled, Context);
 
-        Assert.NotEqual(first.GetBytes(32), second.GetBytes(32));
+        var firstBytes = first.GetBytes(32);
+        var secondBytes = second.GetBytes(32);
+        Assert.NotEqual(firstBytes, secondBytes);
     }
 
     [Fact]
@@ -120,7 +131,8 @@ public class VerifiableRandomTests
     [Fact]
     public void Create_IsNotASecureRandom()
     {
-        using var draw = VerifiableRandom.Create(CreateReferencePulse(), Context);
+        var pulse = CreateReferencePulse();
+        using var draw = VerifiableRandom.Create(pulse, Context);
 
         Assert.IsNotAssignableFrom<ISecureRandom>(draw);
     }
@@ -132,7 +144,8 @@ public class VerifiableRandomTests
     [Fact]
     public void Dispose_ThenFill_Throws()
     {
-        var draw = VerifiableRandom.Create(CreateReferencePulse(), Context);
+        var pulse = CreateReferencePulse();
+        var draw = VerifiableRandom.Create(pulse, Context);
 
         draw.Dispose();
 
@@ -142,7 +155,8 @@ public class VerifiableRandomTests
     [Fact]
     public void Dispose_WithBytesStillBuffered_ThrowsInsteadOfServingZeros()
     {
-        var draw = VerifiableRandom.Create(CreateReferencePulse(), Context);
+        var pulse = CreateReferencePulse();
+        var draw = VerifiableRandom.Create(pulse, Context);
         draw.GetBytes(1);
 
         draw.Dispose();
@@ -152,6 +166,9 @@ public class VerifiableRandomTests
 
     #endregion
 
-    internal static BeaconPulse CreateReferencePulse() =>
-        new("curby", Chain, 1620423, PulseId, Pulses.Epoch, Convert.FromHexString(Randomness));
+    internal static BeaconPulse CreateReferencePulse()
+    {
+        var randomness = Convert.FromHexString(Randomness);
+        return new("curby", Chain, 1620423, PulseId, Pulses.Epoch, randomness);
+    }
 }

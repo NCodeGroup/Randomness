@@ -59,7 +59,8 @@ public class NistLiveTests
     [LiveFact]
     public async Task Host_AgainstNist_MixesAPulseBeforeItStarts()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.RequireInitialPulse = true)
             .AddNistBeacon();

@@ -12,7 +12,9 @@ public class NistBeaconOptionsValidatorTests
     [Fact]
     public void Validate_WithDefaults_Succeeds()
     {
-        var result = new NistBeaconOptionsValidator().Validate(null, new NistBeaconOptions());
+        var options = new NistBeaconOptions();
+
+        var result = new NistBeaconOptionsValidator().Validate(null, options);
 
         Assert.True(result.Succeeded);
     }
@@ -173,8 +175,9 @@ public class NistBeaconOptionsValidatorTests
 
         var result = new NistBeaconOptionsValidator().Validate(null, options);
 
+        var upperId = ValidId.ToUpperInvariant();
         Assert.Contains(
-            $"RandomnessBeacons:Nist:CertificateIds lists {ValidId.ToUpperInvariant()} more than once.",
+            $"RandomnessBeacons:Nist:CertificateIds lists {upperId} more than once.",
             result.FailureMessage,
             StringComparison.Ordinal
         );

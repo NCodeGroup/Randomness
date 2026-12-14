@@ -20,17 +20,25 @@ public class RandomnessServiceCollectionExtensionsTests
     {
         var services = new ServiceCollection();
         services.AddRandomness();
-        await using var provider = services.BuildServiceProvider(
-            new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
-        );
+        var providerOptions = new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        };
+        await using var provider = services.BuildServiceProvider(providerOptions);
 
         var secure = provider.GetRequiredService<ISecureRandom>();
         Assert.IsType<DefaultSecureRandom>(secure);
-        Assert.Null(provider.GetService<IRandomSource>());
-        Assert.NotNull(provider.GetRequiredService<IBeaconStatus>());
-        Assert.NotNull(provider.GetRequiredService<IVerifiableRandomFactory>());
-        Assert.Single(provider.GetServices<IHostedService>());
-        Assert.Equal(16, secure.GetBytes(16).Length);
+        var randomSource = provider.GetService<IRandomSource>();
+        Assert.Null(randomSource);
+        var status = provider.GetRequiredService<IBeaconStatus>();
+        Assert.NotNull(status);
+        var factory = provider.GetRequiredService<IVerifiableRandomFactory>();
+        Assert.NotNull(factory);
+        var hostedServices = provider.GetServices<IHostedService>();
+        Assert.Single(hostedServices);
+        var bytes = secure.GetBytes(16);
+        Assert.Equal(16, bytes.Length);
     }
 
     [Fact]
@@ -41,7 +49,8 @@ public class RandomnessServiceCollectionExtensionsTests
         services.AddRandomness();
         await using var provider = services.BuildServiceProvider();
 
-        Assert.Same(SystemRandomSource.Instance, provider.GetRequiredService<ISecureRandom>());
+        var secure = provider.GetRequiredService<ISecureRandom>();
+        Assert.Same(SystemRandomSource.Instance, secure);
     }
 
     [Fact]
@@ -51,7 +60,8 @@ public class RandomnessServiceCollectionExtensionsTests
         services.AddRandomness(options => options.Mode = BeaconMode.Offline);
         await using var provider = services.BuildServiceProvider();
 
-        Assert.Equal(BeaconMode.Offline, provider.GetRequiredService<IBeaconStatus>().Mode);
+        var status = provider.GetRequiredService<IBeaconStatus>();
+        Assert.Equal(BeaconMode.Offline, status.Mode);
     }
 
     [Fact]
@@ -65,7 +75,8 @@ public class RandomnessServiceCollectionExtensionsTests
         var options = provider.GetRequiredService<IOptions<RandomnessOptions>>().Value;
 
         Assert.Equal(BeaconMode.InitializeOnly, options.Mode);
-        Assert.Equal(TimeSpan.FromSeconds(30), options.RefreshInterval);
+        var expected = TimeSpan.FromSeconds(30);
+        Assert.Equal(expected, options.RefreshInterval);
     }
 
     [Fact]
@@ -102,7 +113,8 @@ public class RandomnessServiceCollectionExtensionsTests
     [Fact]
     public async Task AddRandomness_WithInvalidOptions_FailsTheHostAtStart()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder.Services.AddRandomness(options => options.RefreshInterval = TimeSpan.Zero);
         using var host = builder.Build();
 
@@ -116,7 +128,8 @@ public class RandomnessServiceCollectionExtensionsTests
     [Fact]
     public async Task AddRandomness_InHost_StartsAndStopsInOfflineMode()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
             .AddBeacon<NamedBeacon>();
@@ -140,12 +153,13 @@ public class RandomnessServiceCollectionExtensionsTests
         services.AddRandomness().AddBeacon<NamedBeacon>().AddBeacon<NamedBeacon>();
         await using var provider = services.BuildServiceProvider();
 
-        var beacon = Assert.Single(provider.GetServices<IRandomnessBeacon>());
+        var registeredBeacons = provider.GetServices<IRandomnessBeacon>();
+        var beacon = Assert.Single(registeredBeacons);
         Assert.Equal("named", beacon.Name);
-        Assert.Equal(
-            "named",
-            Assert.Single(provider.GetRequiredService<IBeaconStatus>().Beacons).Name
-        );
+        var status = provider.GetRequiredService<IBeaconStatus>();
+        var statusBeacons = status.Beacons;
+        var statusBeacon = Assert.Single(statusBeacons);
+        Assert.Equal("named", statusBeacon.Name);
     }
 
     #endregion
@@ -160,9 +174,10 @@ public class RandomnessServiceCollectionExtensionsTests
         services.AddHealthChecks().AddRandomnessBeacons("ready");
         await using var provider = services.BuildServiceProvider();
 
-        var registration = Assert.Single(
-            provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations
-        );
+        var registrations = provider
+            .GetRequiredService<IOptions<HealthCheckServiceOptions>>()
+            .Value.Registrations;
+        var registration = Assert.Single(registrations);
         var report = await provider.GetRequiredService<HealthCheckService>().CheckHealthAsync();
 
         Assert.Equal(RandomnessHealthChecksBuilderExtensions.BeaconsCheckName, registration.Name);
@@ -172,23 +187,26 @@ public class RandomnessServiceCollectionExtensionsTests
 
     #endregion
 
-    private static IConfiguration Configure(params (string Key, string Value)[] values) =>
-        new ConfigurationBuilder()
-            .AddInMemoryCollection(
-                values.Select(value => KeyValuePair.Create(value.Key, (string?)value.Value))
-            )
-            .Build();
+    private static IConfiguration Configure(params (string Key, string Value)[] values)
+    {
+        var entries = values.Select(value => KeyValuePair.Create(value.Key, (string?)value.Value));
+        return new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+    }
 
     private sealed class NamedBeacon : IRandomnessBeacon
     {
         public string Name => "named";
 
-        public ValueTask<BeaconPulse> GetLatestPulseAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Pulses.Create(Name, 1, DateTimeOffset.UtcNow));
+        public ValueTask<BeaconPulse> GetLatestPulseAsync(CancellationToken cancellationToken)
+        {
+            var pulse = Pulses.Create(Name, 1, DateTimeOffset.UtcNow);
+            return ValueTask.FromResult(pulse);
+        }
 
-        public ValueTask<BeaconPulse> GetPulseAsync(
-            long round,
-            CancellationToken cancellationToken
-        ) => ValueTask.FromResult(Pulses.Create(Name, round, DateTimeOffset.UtcNow));
+        public ValueTask<BeaconPulse> GetPulseAsync(long round, CancellationToken cancellationToken)
+        {
+            var pulse = Pulses.Create(Name, round, DateTimeOffset.UtcNow);
+            return ValueTask.FromResult(pulse);
+        }
     }
 }

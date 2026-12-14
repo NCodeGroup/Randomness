@@ -10,7 +10,9 @@ public class DrandBeaconOptionsValidatorTests
     [Fact]
     public void Validate_WithDefaults_Succeeds()
     {
-        var result = new DrandBeaconOptionsValidator().Validate(null, new DrandBeaconOptions());
+        var options = new DrandBeaconOptions();
+
+        var result = new DrandBeaconOptionsValidator().Validate(null, options);
 
         Assert.True(result.Succeeded);
     }

@@ -33,19 +33,31 @@ internal sealed class TwineBuilder : IDisposable
         Key = RSA.Create(keySize);
         HeaderUtf8 = headerUtf8 ?? Encoding.UTF8.GetBytes(header);
         var parameters = Key.ExportParameters(false);
+        var jwkAlg = Ipld.Text("RS256");
+        var exponentText = Base64Url.EncodeToString(parameters.Exponent);
+        var jwkExponent = Ipld.Text(exponentText);
+        var jwkKeyType = Ipld.Text("RSA");
+        var modulusText = Base64Url.EncodeToString(parameters.Modulus);
+        var jwkModulus = Ipld.Text(modulusText);
         var jwk = Ipld.Map(
-            ("alg", Ipld.Text("RS256")),
-            ("e", Ipld.Text(Base64Url.EncodeToString(parameters.Exponent))),
-            ("kty", Ipld.Text("RSA")),
-            ("n", Ipld.Text(Base64Url.EncodeToString(parameters.Modulus)))
+            ("alg", jwkAlg),
+            ("e", jwkExponent),
+            ("kty", jwkKeyType),
+            ("n", jwkModulus)
         );
+        var linksRadix = Ipld.Integer(32);
+        var metaName = Ipld.Text("test");
+        var meta = Ipld.Map(("name", metaName));
+        var mixins = Ipld.List();
+        var source = Ipld.Text("test");
+        var specificationNode = Ipld.Text(specification);
         ChainContent = Ipld.Map(
             ("key", jwk),
-            ("links_radix", Ipld.Integer(32)),
-            ("meta", Ipld.Map(("name", Ipld.Text("test")))),
-            ("mixins", Ipld.List()),
-            ("source", Ipld.Text("test")),
-            ("specification", Ipld.Text(specification))
+            ("links_radix", linksRadix),
+            ("meta", meta),
+            ("mixins", mixins),
+            ("source", source),
+            ("specification", specificationNode)
         );
         (ChainJson, ChainCid) = Seal(ChainContent);
     }
@@ -80,7 +92,8 @@ internal sealed class TwineBuilder : IDisposable
             }
 
             secret = RandomNumberGenerator.GetBytes(64);
-            var content = PulseContent(index, previous, salt, secret, start.AddMinutes(index));
+            var pulseTime = start.AddMinutes(index);
+            var content = PulseContent(index, previous, salt, secret, pulseTime);
             var sealedPulse = Seal(content);
             pulses.Add(sealedPulse);
             previous = sealedPulse.Cid;
@@ -146,22 +159,26 @@ internal sealed class TwineBuilder : IDisposable
     /// </summary>
     public (string Json, Cid Cid) Seal(IpldMap content, string? signature = null)
     {
-        var data = Ipld.Map(
-            ("content", content),
-            ("signature", Ipld.Text(signature ?? Sign(content)))
-        );
-        var cid = Cid.ForBlock(DagCbor.Encode(data));
-        var json = DagJsonWriter.Write(Ipld.Map(("cid", Ipld.Link(cid)), ("data", data)));
+        var signatureText = signature ?? Sign(content);
+        var signatureNode = Ipld.Text(signatureText);
+        var data = Ipld.Map(("content", content), ("signature", signatureNode));
+        var encoded = DagCbor.Encode(data);
+        var cid = Cid.ForBlock(encoded);
+        var cidLink = Ipld.Link(cid);
+        var document = Ipld.Map(("cid", cidLink), ("data", data));
+        var json = DagJsonWriter.Write(document);
         return (json, cid);
     }
 
     public string Sign(IpldMap content)
     {
-        byte[] payload = [0x14, 0x40, .. Sha3.HashData512(DagCbor.Encode(content))];
+        var encodedContent = DagCbor.Encode(content);
+        byte[] payload = [0x14, 0x40, .. Sha3.HashData512(encodedContent)];
         var signingInput =
             Base64Url.EncodeToString(HeaderUtf8) + "." + Base64Url.EncodeToString(payload);
+        var signingBytes = Encoding.ASCII.GetBytes(signingInput);
         var signature = Key.SignData(
-            Encoding.ASCII.GetBytes(signingInput),
+            signingBytes,
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1
         );

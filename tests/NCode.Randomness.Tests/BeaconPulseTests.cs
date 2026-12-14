@@ -18,7 +18,8 @@ public class BeaconPulseTests
         randomness[0] = 1;
 
         Assert.Equal(0, pulse.Randomness[0]);
-        Assert.Equal("a round 1 (id)", pulse.ToString());
+        var text = pulse.ToString();
+        Assert.Equal("a round 1 (id)", text);
     }
 
     [Fact]

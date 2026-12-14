@@ -104,7 +104,8 @@ internal sealed class BeaconCollector(
 
             try
             {
-                await Task.Delay(NextDelay(failures), Time, stoppingToken).ConfigureAwait(false);
+                var delay = NextDelay(failures);
+                await Task.Delay(delay, Time, stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -181,11 +182,13 @@ internal sealed class BeaconCollector(
 
         // Exponential back-off from the refresh interval, capped, then scaled by a random factor in [0.5, 1).
         var exponent = Math.Min(failures - 1, 30);
+        var growth = Math.Pow(2, exponent);
         var ceiling = Math.Min(
-            Options.RefreshInterval.TotalMilliseconds * Math.Pow(2, exponent),
+            Options.RefreshInterval.TotalMilliseconds * growth,
             Options.MaxRetryDelay.TotalMilliseconds
         );
         var factor = 0.5 + (UniformSampler.NextDouble(Jitter) / 2);
-        return TimeSpan.FromMilliseconds(Math.Max(1, ceiling * factor));
+        var milliseconds = Math.Max(1, ceiling * factor);
+        return TimeSpan.FromMilliseconds(milliseconds);
     }
 }
