@@ -44,8 +44,11 @@ internal sealed class BeaconEntropyPool : IBeaconEntropy
         }
     }
 
-    private static void AppendText(IncrementalHash hash, string value) =>
-        AppendBytes(hash, Encoding.UTF8.GetBytes(value));
+    private static void AppendText(IncrementalHash hash, string value)
+    {
+        var bytes = Encoding.UTF8.GetBytes(value);
+        AppendBytes(hash, bytes);
+    }
 
     private static void AppendBytes(IncrementalHash hash, ReadOnlySpan<byte> value)
     {
