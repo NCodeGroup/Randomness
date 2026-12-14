@@ -70,7 +70,7 @@ internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessB
     )
     {
         var path = $"{Chain.Hash}/public/{selector}";
-        var failures = new List<BeaconException>(Api.Relays.Length);
+        List<BeaconException>? failures = null;
         foreach (var relay in Api.Relays)
         {
             try
@@ -80,6 +80,7 @@ internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessB
                 if (document is null)
                 {
                     var notServed = NotServed(relay, round);
+                    failures ??= new List<BeaconException>(Api.Relays.Length);
                     failures.Add(notServed);
                     continue;
                 }
@@ -100,11 +101,12 @@ internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessB
                 )
             {
                 var message = $"{relay}: {translated.Message}";
+                failures ??= new List<BeaconException>(Api.Relays.Length);
                 failures.Add(new BeaconException(translated.Error, Name, message, exception));
             }
         }
 
-        throw NoRelayServed(round, failures);
+        throw NoRelayServed(round, failures ?? (IReadOnlyList<BeaconException>)[]);
     }
 
     /// <summary>
@@ -133,11 +135,13 @@ internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessB
     /// <param name="round">The round the caller asked for, or <see langword="null"/> for the latest.</param>
     /// <param name="failures">The failure of each relay, in order.</param>
     /// <returns>The exception, whose inner exception is an <see cref="AggregateException"/> of the failures.</returns>
-    private BeaconException NoRelayServed(long? round, List<BeaconException> failures)
+    private BeaconException NoRelayServed(long? round, IReadOnlyList<BeaconException> failures)
     {
         var relays = new AggregateException(failures);
 
-        var invalid = failures.Find(static failure => failure.Error == BeaconError.InvalidPulse);
+        var invalid = failures.FirstOrDefault(static failure =>
+            failure.Error == BeaconError.InvalidPulse
+        );
         if (invalid is not null)
         {
             return new BeaconException(
@@ -150,7 +154,7 @@ internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessB
 
         if (
             round is not null
-            && failures.TrueForAll(static failure => failure.Error == BeaconError.PulseNotFound)
+            && failures.All(static failure => failure.Error == BeaconError.PulseNotFound)
         )
         {
             return new BeaconException(
