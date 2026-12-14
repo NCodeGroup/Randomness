@@ -16,7 +16,8 @@ public class BeaconEntropyPoolTests
         var pool = new BeaconEntropyPool();
 
         Assert.Equal(0, pool.Current.Epoch);
-        Assert.Equal(new byte[BeaconEntropySnapshot.DigestLength], pool.Current.Digest.ToArray());
+        var emptyDigest = pool.Current.Digest.ToArray();
+        Assert.Equal(new byte[BeaconEntropySnapshot.DigestLength], emptyDigest);
     }
 
     [Fact]
@@ -24,12 +25,16 @@ public class BeaconEntropyPoolTests
     {
         var pool = new BeaconEntropyPool();
 
-        var first = pool.Mix(Pulses.Create("a", 1, Pulses.Epoch));
-        var second = pool.Mix(Pulses.Create("a", 2, Pulses.Epoch));
+        var firstPulse = Pulses.Create("a", 1, Pulses.Epoch);
+        var first = pool.Mix(firstPulse);
+        var secondPulse = Pulses.Create("a", 2, Pulses.Epoch);
+        var second = pool.Mix(secondPulse);
 
         Assert.Equal(2, second.Epoch);
         Assert.Same(second, pool.Current);
-        Assert.NotEqual(first.Digest.ToArray(), second.Digest.ToArray());
+        var firstDigest = first.Digest.ToArray();
+        var secondDigest = second.Digest.ToArray();
+        Assert.NotEqual(firstDigest, secondDigest);
     }
 
     [Fact]
@@ -38,10 +43,14 @@ public class BeaconEntropyPoolTests
         var first = new BeaconEntropyPool();
         var second = new BeaconEntropyPool();
 
-        first.Mix(Pulses.Create("a", 1, Pulses.Epoch));
-        second.Mix(Pulses.Create("a", 1, Pulses.Epoch));
+        var firstPulse = Pulses.Create("a", 1, Pulses.Epoch);
+        first.Mix(firstPulse);
+        var secondPulse = Pulses.Create("a", 1, Pulses.Epoch);
+        second.Mix(secondPulse);
 
-        Assert.Equal(first.Current.Digest.ToArray(), second.Current.Digest.ToArray());
+        var firstDigest = first.Current.Digest.ToArray();
+        var secondDigest = second.Current.Digest.ToArray();
+        Assert.Equal(firstDigest, secondDigest);
     }
 
     [Fact]
@@ -50,10 +59,14 @@ public class BeaconEntropyPoolTests
         var first = new BeaconEntropyPool();
         var second = new BeaconEntropyPool();
 
-        first.Mix(Pulses.Create("ab", 1, Pulses.Epoch, chain: "c"));
-        second.Mix(Pulses.Create("a", 1, Pulses.Epoch, chain: "bc"));
+        var firstPulse = Pulses.Create("ab", 1, Pulses.Epoch, chain: "c");
+        first.Mix(firstPulse);
+        var secondPulse = Pulses.Create("a", 1, Pulses.Epoch, chain: "bc");
+        second.Mix(secondPulse);
 
-        Assert.NotEqual(first.Current.Digest.ToArray(), second.Current.Digest.ToArray());
+        var firstDigest = first.Current.Digest.ToArray();
+        var secondDigest = second.Current.Digest.ToArray();
+        Assert.NotEqual(firstDigest, secondDigest);
     }
 
     [Fact]

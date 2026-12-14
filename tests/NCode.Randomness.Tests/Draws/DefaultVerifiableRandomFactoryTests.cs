@@ -55,7 +55,8 @@ public class DefaultVerifiableRandomFactoryTests : UnitTestBase
     [Fact]
     public async Task CreateAsync_WhenBeaconIsNotRegistered_Throws()
     {
-        var factory = new DefaultVerifiableRandomFactory([CreateBeacon("curby").Object]);
+        var beacon = CreateBeacon("curby");
+        var factory = new DefaultVerifiableRandomFactory([beacon.Object]);
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
             await factory.CreateAsync("nist", 1, "raffle", CancellationToken.None)
