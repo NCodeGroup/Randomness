@@ -17,23 +17,37 @@ internal static class DrandTestChain
 {
     public static Scalar SecretKey { get; } = new(0x1234_5678_9abc_def0UL);
 
-    public static DrandChain Chain { get; } =
-        new(
+    public static DrandChain Chain { get; } = CreateChain();
+
+    public static DrandChain ChainedChain { get; } = CreateChainedChain();
+
+    private static DrandChain CreateChain()
+    {
+        var publicKey = new G2Affine(G2Affine.Generator * SecretKey);
+        var scheme = new UnchainedG1Scheme(publicKey);
+        var hash = new string('0', 64);
+        return new DrandChain(
             DrandDefaults.BeaconName,
-            new string('0', 64),
-            new UnchainedG1Scheme(new G2Affine(G2Affine.Generator * SecretKey)),
+            hash,
+            scheme,
             DrandDefaults.GenesisTime,
             DrandDefaults.Period
         );
+    }
 
-    public static DrandChain ChainedChain { get; } =
-        new(
+    private static DrandChain CreateChainedChain()
+    {
+        var publicKey = new G1Affine(G1Affine.Generator * SecretKey);
+        var scheme = new ChainedG2Scheme(publicKey);
+        var hash = new string('1', 64);
+        return new DrandChain(
             DrandDefaultChain.BeaconName,
-            new string('1', 64),
-            new ChainedG2Scheme(new G1Affine(G1Affine.Generator * SecretKey)),
+            hash,
+            scheme,
             DrandDefaultChain.GenesisTime,
             DrandDefaultChain.Period
         );
+    }
 
     public static byte[] Sign(long round)
     {

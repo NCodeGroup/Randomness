@@ -49,10 +49,12 @@ public class ChainedG2SchemeTests
         var signature = Convert.ToHexStringLower(round.Signature);
         var randomness = Convert.ToHexStringLower(round.Randomness);
         var timestamp = DrandChain.Default.TimeOf(number);
+        var expectedSignature = MemberOf(number, "signature");
+        var expectedRandomness = MemberOf(number, "randomness");
 
         Assert.Equal(number, round.Round);
-        Assert.Equal(MemberOf(number, "signature"), signature);
-        Assert.Equal(MemberOf(number, "randomness"), randomness);
+        Assert.Equal(expectedSignature, signature);
+        Assert.Equal(expectedRandomness, randomness);
         Assert.Equal(timestamp, round.Timestamp);
     }
 
@@ -109,7 +111,8 @@ public class ChainedG2SchemeTests
     {
         var u = Fp2Elements.FromHex("1", "0");
         var point = G2HashToCurve.MapToCurve(u);
-        var signature = Convert.ToHexStringLower(point.ToCompressed());
+        var compressed = point.ToCompressed();
+        var signature = Convert.ToHexStringLower(compressed);
         var previous = MemberOf(2, "previous_signature");
         var text = RoundJson(2, signature, previous);
 
@@ -136,7 +139,8 @@ public class ChainedG2SchemeTests
     [Fact]
     public void Verify_WithTestChainRound_VerifiesOnItsChain()
     {
-        var previous = Convert.FromHexString(MemberOf(2, "previous_signature"));
+        var previousHex = MemberOf(2, "previous_signature");
+        var previous = Convert.FromHexString(previousHex);
         var text = DrandTestChain.ChainedJson(2, previous);
         var json = Parse(text);
 
@@ -148,7 +152,8 @@ public class ChainedG2SchemeTests
     [Fact]
     public void Verify_WithAnotherChainsSignature_Throws()
     {
-        var previous = Convert.FromHexString(MemberOf(2, "previous_signature"));
+        var previousHex = MemberOf(2, "previous_signature");
+        var previous = Convert.FromHexString(previousHex);
         var text = DrandTestChain.ChainedJson(2, previous);
 
         var exception = AssertRejected(text, DrandChain.Default);
@@ -197,7 +202,8 @@ public class ChainedG2SchemeTests
     public void Verify_WithPreviousSignatureOfTheWrongLength_Throws(long number, int length)
     {
         var signature = MemberOf(number, "signature");
-        var text = RoundJson(number, signature, new string('a', length * 2));
+        var previous = new string('a', length * 2);
+        var text = RoundJson(number, signature, previous);
 
         var exception = AssertRejected(text, DrandChain.Default);
 
@@ -209,7 +215,8 @@ public class ChainedG2SchemeTests
     public void Verify_WithNonHexPreviousSignature_Throws()
     {
         var signature = MemberOf(2, "signature");
-        var text = RoundJson(2, signature, new string('z', 192));
+        var previous = new string('z', 192);
+        var text = RoundJson(2, signature, previous);
 
         var exception = AssertRejected(text, DrandChain.Default);
 

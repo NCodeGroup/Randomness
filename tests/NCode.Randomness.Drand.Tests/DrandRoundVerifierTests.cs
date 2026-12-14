@@ -163,7 +163,8 @@ public class DrandRoundVerifierTests
     [Fact]
     public void Verify_WithAnotherChainsSignatureOnTheDefaultChain_IsInvalid()
     {
-        var previous = Convert.FromHexString(DefaultChainMember(2, "previous_signature"));
+        var previousHex = DefaultChainMember(2, "previous_signature");
+        var previous = Convert.FromHexString(previousHex);
         var json = DrandTestChain.ChainedJson(2, previous);
         var round = Utf8(json);
         var verifier = new DrandRoundVerifier(DrandDefaultChain.ChainHash);

@@ -358,12 +358,13 @@ public class DrandRandomnessBuilderExtensionsTests
         using var client = factory.CreateClient(DrandDefaults.HttpClientName);
         var address = new Uri("https://beacon.example/");
 
+        var expectedTimeout = TimeSpan.FromSeconds(5);
         using var response = await client.GetAsync(address, CancellationToken.None);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal(1, handler.Requests);
         Assert.NotNull(resilience);
-        Assert.Equal(TimeSpan.FromSeconds(5), resilience.AttemptTimeout.Timeout);
+        Assert.Equal(expectedTimeout, resilience.AttemptTimeout.Timeout);
     }
 
     [Fact]
@@ -428,7 +429,8 @@ public class DrandRandomnessBuilderExtensionsTests
     {
         KeyValuePair<string, string?>[] entries = [KeyValuePair.Create("Unknown", (string?)"1")];
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
             .AddDrandDefaultChainBeacon(configuration);
@@ -444,7 +446,8 @@ public class DrandRandomnessBuilderExtensionsTests
     [Fact]
     public async Task AddDrandDefaultChainBeacon_WithInvalidOptions_FailsTheHostAtStart()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
             .AddDrandDefaultChainBeacon(options =>

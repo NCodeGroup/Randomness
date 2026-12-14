@@ -127,7 +127,8 @@ public sealed class DrandDefaultChainBeaconTests : IDisposable
     [Fact]
     public async Task GetPulseAsync_WithAnotherChainsSignature_IsInvalid()
     {
-        var previous = Convert.FromHexString(MemberOf(2, "previous_signature"));
+        var previousHex = MemberOf(2, "previous_signature");
+        var previous = Convert.FromHexString(previousHex);
         var json = DrandTestChain.ChainedJson(2, previous);
         Server.Serve(ChainPath + "2", json);
         var beacon = Create();
