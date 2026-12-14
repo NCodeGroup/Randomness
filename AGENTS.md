@@ -73,6 +73,12 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - Fixtures in `tests/NCode.Randomness.Curby.Tests/Fixtures/`, `tests/NCode.Randomness.Nist.Tests/Fixtures/` and
   `tests/NCode.Randomness.Drand.Tests/Fixtures/` are documents CURBy, NIST and drand served, byte for byte: never edit
   them; fetch them again with the commands in their README.
+- Each member of a served document that a verifier requires to be a string, and reads with `GetString()` once it has
+  checked that it is one, such as `member.ValueKind == JsonValueKind.String ? member.GetString() : null`, has a test
+  that gives it a value that is not a string, such as a number, and expects the adapter's own exception, such as
+  `DrandFormatException`: without that test the coverage report shows one of the check's two branches taken, and
+  removing the check would make `GetString()` throw `InvalidOperationException` with no test failing, while an
+  adapter must fail closed on malformed served data with its own exception.
 - The C# samples in `README.md` and the four `src/*/README.md` are copied by MarkdownSnippets from
   `tests/NCode.Randomness.Readme.Tests/ReadmeSamplesTests.cs` and `TokenService.cs`
   ([ADR-1014](docs/decisions/1014-readme-samples-are-compiled-tests-that-markdownsnippets-copies-into-the-readmes.md)):
