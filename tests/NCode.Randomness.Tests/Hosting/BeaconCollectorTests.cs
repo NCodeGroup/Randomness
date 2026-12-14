@@ -38,7 +38,9 @@ public sealed class BeaconCollectorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_InContinuousMode_FetchesEveryRefreshInterval()
     {
-        var beacon = new FakeBeacon("a").Returns(Pulse("a", 1)).Returns(Pulse("a", 2));
+        var firstPulse = Pulse("a", 1);
+        var secondPulse = Pulse("a", 2);
+        var beacon = new FakeBeacon("a").Returns(firstPulse).Returns(secondPulse);
         using var collector = Create(beacon);
 
         await collector.StartAsync(CancellationToken.None);
@@ -57,18 +59,19 @@ public sealed class BeaconCollectorTests : IDisposable
             RandomnessDiagnostics.MeterName,
             "ncode.randomness.beacon.pulses"
         );
-        var beacon = new FakeBeacon("a").Returns(Pulse("a", 1));
+        var pulse = Pulse("a", 1);
+        var beacon = new FakeBeacon("a").Returns(pulse);
         using var collector = Create(beacon);
 
         await collector.StartAsync(CancellationToken.None);
         await WaitUntilAsync(() => pulses.GetMeasurementSnapshot().Count == 1);
 
-        var measurement = Assert.Single(pulses.GetMeasurementSnapshot());
+        var snapshot = pulses.GetMeasurementSnapshot();
+        var measurement = Assert.Single(snapshot);
         Assert.Equal("a", measurement.Tags[RandomnessMetrics.BeaconTag]);
         Assert.Equal(PulseOutcomes.Accepted, measurement.Tags[RandomnessMetrics.OutcomeTag]);
-        Assert.Contains(Logger.Collector.GetSnapshot(), record =>
-            record.Id.Id == EventIds.PulseMixed
-        );
+        var records = Logger.Collector.GetSnapshot();
+        Assert.Contains(records, record => record.Id.Id == EventIds.PulseMixed);
         await collector.StopAsync(CancellationToken.None);
     }
 
@@ -76,7 +79,8 @@ public sealed class BeaconCollectorTests : IDisposable
     public async Task ExecuteAsync_WhenBeaconFails_BacksOffExponentially()
     {
         var failure = new BeaconException(BeaconError.Unavailable, "a", "down");
-        var beacon = new FakeBeacon("a").Throws(failure).Throws(failure).Returns(Pulse("a", 1));
+        var pulse = Pulse("a", 1);
+        var beacon = new FakeBeacon("a").Throws(failure).Throws(failure).Returns(pulse);
         using var collector = Create(beacon);
 
         await collector.StartAsync(CancellationToken.None);
@@ -98,7 +102,8 @@ public sealed class BeaconCollectorTests : IDisposable
     public async Task ExecuteAsync_WhenBeaconFailsRepeatedly_LogsTheOutageOnceAndTheRecovery()
     {
         var failure = new BeaconException(BeaconError.InvalidPulse, "a", "bad signature");
-        var beacon = new FakeBeacon("a").Throws(failure).Throws(failure).Returns(Pulse("a", 1));
+        var pulse = Pulse("a", 1);
+        var beacon = new FakeBeacon("a").Throws(failure).Throws(failure).Returns(pulse);
         Options.MaxRetryDelay = Options.RefreshInterval;
         using var collector = Create(beacon);
 
@@ -117,9 +122,9 @@ public sealed class BeaconCollectorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_WhenAdapterThrowsUnexpectedly_RecordsAnOutageAndKeepsRunning()
     {
-        var beacon = new FakeBeacon("a")
-            .Throws(new InvalidOperationException("bug"))
-            .Returns(Pulse("a", 1));
+        var bug = new InvalidOperationException("bug");
+        var pulse = Pulse("a", 1);
+        var beacon = new FakeBeacon("a").Throws(bug).Returns(pulse);
         using var collector = Create(beacon);
 
         await collector.StartAsync(CancellationToken.None);
@@ -133,7 +138,8 @@ public sealed class BeaconCollectorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_WhenFetchHangs_TimesItOut()
     {
-        var beacon = new FakeBeacon("a").Returns(Pulse("a", 1));
+        var pulse = Pulse("a", 1);
+        var beacon = new FakeBeacon("a").Returns(pulse);
         beacon.Hold = new TaskCompletionSource();
         using var collector = Create(beacon);
 
@@ -149,9 +155,11 @@ public sealed class BeaconCollectorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_WithTwoBeacons_OneHangingDoesNotDelayTheOther()
     {
-        var slow = new FakeBeacon("slow").Returns(Pulse("slow", 1));
+        var slowPulse = Pulse("slow", 1);
+        var slow = new FakeBeacon("slow").Returns(slowPulse);
         slow.Hold = new TaskCompletionSource();
-        var fast = new FakeBeacon("fast").Returns(Pulse("fast", 1));
+        var fastPulse = Pulse("fast", 1);
+        var fast = new FakeBeacon("fast").Returns(fastPulse);
         using var collector = Create(slow, fast);
 
         await collector.StartAsync(CancellationToken.None);
@@ -170,17 +178,18 @@ public sealed class BeaconCollectorTests : IDisposable
     {
         Options.Mode = BeaconMode.InitializeOnly;
         var failure = new BeaconException(BeaconError.Unavailable, "a", "down");
-        var beacon = new FakeBeacon("a").Throws(failure).Returns(Pulse("a", 1));
+        var pulse = Pulse("a", 1);
+        var beacon = new FakeBeacon("a").Throws(failure).Returns(pulse);
         using var collector = Create(beacon);
 
         await collector.StartAsync(CancellationToken.None);
         await AdvanceUntilAsync(() => collector.ExecuteTask?.IsCompleted == true);
-        Time.Advance(TimeSpan.FromHours(1));
+        var oneHour = TimeSpan.FromHours(1);
+        Time.Advance(oneHour);
 
         Assert.Equal(2, beacon.Fetches);
-        Assert.Contains(Logger.Collector.GetSnapshot(), record =>
-            record.Id.Id == EventIds.BeaconInitialized
-        );
+        var records = Logger.Collector.GetSnapshot();
+        Assert.Contains(records, record => record.Id.Id == EventIds.BeaconInitialized);
     }
 
     #endregion
@@ -191,12 +200,14 @@ public sealed class BeaconCollectorTests : IDisposable
     public async Task ExecuteAsync_InOfflineMode_ContactsNoBeacon()
     {
         Options.Mode = BeaconMode.Offline;
-        var beacon = new FakeBeacon("a").Returns(Pulse("a", 1));
+        var pulse = Pulse("a", 1);
+        var beacon = new FakeBeacon("a").Returns(pulse);
         using var collector = Create(beacon);
 
         await collector.StartAsync(CancellationToken.None);
         await WaitUntilAsync(() => collector.ExecuteTask?.IsCompleted == true);
-        Time.Advance(TimeSpan.FromHours(1));
+        var oneHour = TimeSpan.FromHours(1);
+        Time.Advance(oneHour);
 
         Assert.Equal(0, beacon.Fetches);
         Assert.Equal(EventIds.BeaconOffline, Logger.LatestRecord.Id.Id);
@@ -221,10 +232,12 @@ public sealed class BeaconCollectorTests : IDisposable
     public async Task StartAsync_WhenInitialPulseIsRequiredAndArrives_Completes()
     {
         Options.RequireInitialPulse = true;
-        var beacon = new FakeBeacon("a").Returns(Pulse("a", 1));
+        var pulse = Pulse("a", 1);
+        var beacon = new FakeBeacon("a").Returns(pulse);
         using var collector = Create(beacon);
 
-        await collector.StartAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+        var timeout = TimeSpan.FromSeconds(10);
+        await collector.StartAsync(CancellationToken.None).WaitAsync(timeout);
 
         Assert.Equal(BeaconHealth.Healthy, Tracker?.Beacons[0].Health);
         await collector.StopAsync(CancellationToken.None);
@@ -234,9 +247,8 @@ public sealed class BeaconCollectorTests : IDisposable
     public async Task StartAsync_WhenInitialPulseIsRequiredAndMissing_FailsTheHost()
     {
         Options.RequireInitialPulse = true;
-        var beacon = new FakeBeacon("a").Throws(
-            new BeaconException(BeaconError.Unavailable, "a", "down")
-        );
+        var failure = new BeaconException(BeaconError.Unavailable, "a", "down");
+        var beacon = new FakeBeacon("a").Throws(failure);
         using var collector = Create(beacon);
 
         var start = collector.StartAsync(CancellationToken.None);
@@ -244,9 +256,8 @@ public sealed class BeaconCollectorTests : IDisposable
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => start);
         Assert.Contains("RequireInitialPulse", exception.Message, StringComparison.Ordinal);
-        Assert.Contains(Logger.Collector.GetSnapshot(), record =>
-            record.Id.Id == EventIds.InitialPulseMissing
-        );
+        var records = Logger.Collector.GetSnapshot();
+        Assert.Contains(records, record => record.Id.Id == EventIds.InitialPulseMissing);
         await collector.StopAsync(CancellationToken.None);
     }
 
@@ -257,7 +268,8 @@ public sealed class BeaconCollectorTests : IDisposable
     [Fact]
     public async Task StopAsync_WhileWaiting_EndsTheLoops()
     {
-        var beacon = new FakeBeacon("a").Returns(Pulse("a", 1));
+        var pulse = Pulse("a", 1);
+        var beacon = new FakeBeacon("a").Returns(pulse);
         using var collector = Create(beacon);
         await collector.StartAsync(CancellationToken.None);
         await WaitUntilAsync(() => Tracker?.Beacons[0].Health == BeaconHealth.Healthy);
@@ -280,13 +292,17 @@ public sealed class BeaconCollectorTests : IDisposable
         var elapsed = Stopwatch.StartNew();
         while (!condition())
         {
-            Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(15), "The condition was not met.");
+            var withinTimeout = elapsed.Elapsed < TimeSpan.FromSeconds(15);
+            Assert.True(withinTimeout, "The condition was not met.");
             await Task.Delay(5);
         }
     }
 
-    private BeaconPulse Pulse(string beacon, long round) =>
-        Pulses.Create(beacon, round, Time.GetUtcNow());
+    private BeaconPulse Pulse(string beacon, long round)
+    {
+        var now = Time.GetUtcNow();
+        return Pulses.Create(beacon, round, now);
+    }
 
     /// <summary>
     /// Advances the fake clock a step at a time, giving the collector's continuations a moment to run between steps,
@@ -299,7 +315,8 @@ public sealed class BeaconCollectorTests : IDisposable
         await Task.Delay(20);
         while (!condition())
         {
-            Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(30), "The condition was not met.");
+            var withinTimeout = elapsed.Elapsed < TimeSpan.FromSeconds(30);
+            Assert.True(withinTimeout, "The condition was not met.");
             Time.Advance(Step);
             await Task.Delay(5);
         }
@@ -310,7 +327,8 @@ public sealed class BeaconCollectorTests : IDisposable
     private BeaconCollector Create(params FakeBeacon[] beacons)
     {
         var options = Microsoft.Extensions.Options.Options.Create(Options);
-        Tracker = new BeaconTracker(beacons, new BeaconEntropyPool(), options, Time);
+        var pool = new BeaconEntropyPool();
+        Tracker = new BeaconTracker(beacons, pool, options, Time);
         return new BeaconCollector(
             beacons,
             Tracker,

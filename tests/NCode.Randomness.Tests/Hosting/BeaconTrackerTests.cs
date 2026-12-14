@@ -23,7 +23,8 @@ public class BeaconTrackerTests
     {
         var tracker = Create("a", "b");
 
-        Assert.Equal(["a", "b"], tracker.Beacons.Select(beacon => beacon.Name));
+        var names = tracker.Beacons.Select(beacon => beacon.Name);
+        Assert.Equal(["a", "b"], names);
         Assert.All(tracker.Beacons, beacon => Assert.Equal(BeaconHealth.Pending, beacon.Health));
         Assert.Equal(BeaconMode.Continuous, tracker.Mode);
     }
@@ -70,7 +71,8 @@ public class BeaconTrackerTests
 
         var result = tracker.Accept("a", pulse);
 
-        Assert.Equal(new TrackResult(PulseOutcomes.Accepted, null, Transition.None), result);
+        var expected = new TrackResult(PulseOutcomes.Accepted, null, Transition.None);
+        Assert.Equal(expected, result);
         Assert.Equal(1, Pool.Current.Epoch);
         var state = Assert.Single(tracker.Beacons);
         Assert.Equal(BeaconHealth.Healthy, state.Health);
@@ -82,9 +84,11 @@ public class BeaconTrackerTests
     public void Accept_WithSamePulseAgain_IsUnchanged()
     {
         var tracker = Create("a");
-        tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch));
+        var firstPulse = Pulses.Create("a", 5, Pulses.Epoch);
+        tracker.Accept("a", firstPulse);
 
-        var result = tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch));
+        var repeatedPulse = Pulses.Create("a", 5, Pulses.Epoch);
+        var result = tracker.Accept("a", repeatedPulse);
 
         Assert.Equal(PulseOutcomes.Unchanged, result.Outcome);
         Assert.Equal(1, Pool.Current.Epoch);
@@ -94,9 +98,11 @@ public class BeaconTrackerTests
     public void Accept_WithEarlierRound_IsRolledBack()
     {
         var tracker = Create("a");
-        tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch));
+        var firstPulse = Pulses.Create("a", 5, Pulses.Epoch);
+        tracker.Accept("a", firstPulse);
 
-        var result = tracker.Accept("a", Pulses.Create("a", 4, Pulses.Epoch));
+        var earlierPulse = Pulses.Create("a", 4, Pulses.Epoch);
+        var result = tracker.Accept("a", earlierPulse);
 
         Assert.Equal(BeaconError.RolledBack, result.Error);
         Assert.Equal(Transition.BecameUnavailable, result.Transition);
@@ -107,9 +113,11 @@ public class BeaconTrackerTests
     public void Accept_WithPulseOfAnotherChain_IsInvalid()
     {
         var tracker = Create("a");
-        tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch));
+        var firstPulse = Pulses.Create("a", 5, Pulses.Epoch);
+        tracker.Accept("a", firstPulse);
 
-        var result = tracker.Accept("a", Pulses.Create("a", 6, Pulses.Epoch, chain: "chain-2"));
+        var otherChainPulse = Pulses.Create("a", 6, Pulses.Epoch, chain: "chain-2");
+        var result = tracker.Accept("a", otherChainPulse);
 
         Assert.Equal(BeaconError.InvalidPulse, result.Error);
         Assert.Equal(1, Pool.Current.Epoch);
@@ -119,9 +127,11 @@ public class BeaconTrackerTests
     public void Accept_WithSameRoundAndOtherContent_IsInvalid()
     {
         var tracker = Create("a");
-        tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch));
+        var firstPulse = Pulses.Create("a", 5, Pulses.Epoch);
+        tracker.Accept("a", firstPulse);
 
-        var result = tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch, id: "forged"));
+        var forgedPulse = Pulses.Create("a", 5, Pulses.Epoch, id: "forged");
+        var result = tracker.Accept("a", forgedPulse);
 
         Assert.Equal(BeaconError.InvalidPulse, result.Error);
     }
@@ -131,7 +141,8 @@ public class BeaconTrackerTests
     {
         var tracker = Create("a", "b");
 
-        var result = tracker.Accept("a", Pulses.Create("b", 5, Pulses.Epoch));
+        var pulse = Pulses.Create("b", 5, Pulses.Epoch);
+        var result = tracker.Accept("a", pulse);
 
         Assert.Equal(BeaconError.InvalidPulse, result.Error);
         Assert.Equal(0, Pool.Current.Epoch);
@@ -141,9 +152,11 @@ public class BeaconTrackerTests
     public void Accept_WithPulseOlderThanMaxAge_IsStale()
     {
         var tracker = Create("a");
-        Time.Advance(TimeSpan.FromMinutes(10) + TimeSpan.FromTicks(1));
+        var age = TimeSpan.FromMinutes(10) + TimeSpan.FromTicks(1);
+        Time.Advance(age);
 
-        var result = tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch));
+        var pulse = Pulses.Create("a", 5, Pulses.Epoch);
+        var result = tracker.Accept("a", pulse);
 
         Assert.Equal(BeaconError.StalePulse, result.Error);
     }
@@ -152,9 +165,11 @@ public class BeaconTrackerTests
     public void Accept_WithPulseAtMaxAge_IsAccepted()
     {
         var tracker = Create("a");
-        Time.Advance(TimeSpan.FromMinutes(10));
+        var age = TimeSpan.FromMinutes(10);
+        Time.Advance(age);
 
-        var result = tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch));
+        var pulse = Pulses.Create("a", 5, Pulses.Epoch);
+        var result = tracker.Accept("a", pulse);
 
         Assert.Null(result.Error);
     }
@@ -245,10 +260,9 @@ public class BeaconTrackerTests
     {
         var tracker = Create("a");
 
-        var result = tracker.Accept(
-            "a",
-            Pulses.Create("a", 5, Pulses.Epoch.AddMinutes(2).AddTicks(1))
-        );
+        var future = Pulses.Epoch.AddMinutes(2).AddTicks(1);
+        var pulse = Pulses.Create("a", 5, future);
+        var result = tracker.Accept("a", pulse);
 
         Assert.Equal(BeaconError.StalePulse, result.Error);
     }
@@ -259,10 +273,12 @@ public class BeaconTrackerTests
         var tracker = Create("a");
         tracker.Fail("a", BeaconError.Unavailable);
 
-        var result = tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch));
+        var pulse = Pulses.Create("a", 5, Pulses.Epoch);
+        var result = tracker.Accept("a", pulse);
 
         Assert.Equal(Transition.Recovered, result.Transition);
-        Assert.Equal(0, Assert.Single(tracker.Beacons).ConsecutiveFailures);
+        var state = Assert.Single(tracker.Beacons);
+        Assert.Equal(0, state.ConsecutiveFailures);
     }
 
     [Fact]
@@ -307,7 +323,8 @@ public class BeaconTrackerTests
 
         tracker.Fail("a", BeaconError.PulseNotFound);
 
-        Assert.Same(pulse, Assert.Single(tracker.Beacons).LastPulse);
+        var state = Assert.Single(tracker.Beacons);
+        Assert.Same(pulse, state.LastPulse);
     }
 
     #endregion
@@ -321,9 +338,11 @@ public class BeaconTrackerTests
         var wait = tracker.WaitForPulseAsync(CancellationToken.None).AsTask();
         Assert.False(wait.IsCompleted);
 
-        tracker.Accept("a", Pulses.Create("a", 5, Pulses.Epoch));
+        var pulse = Pulses.Create("a", 5, Pulses.Epoch);
+        tracker.Accept("a", pulse);
 
-        await wait.WaitAsync(TimeSpan.FromSeconds(10));
+        var timeout = TimeSpan.FromSeconds(10);
+        await wait.WaitAsync(timeout);
     }
 
     [Fact]
