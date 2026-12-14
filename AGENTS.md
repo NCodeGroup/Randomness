@@ -160,7 +160,9 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   takes, such as `Assert.Equal(expected, Build())`. Hoist it into a named local; the local can't share a name with a
   pattern or lambda variable of the same method, even one an earlier lambda declared (CS0136). The body of a lambda is
   left alone, and so is an argument where no local can be declared, such as a field's initializer or a `base(...)`
-  call. `./build/gate.ps1` checks the rule with `build/Assert-NestedCalls.ps1`, which reads the syntax tree of every C#
+  call. Hoist the calls in the order they ran, one at a time, so a read that failed after another call still fails after
+  it: an object initializer's members are read and decoded member by member, never all the reads first.
+  `./build/gate.ps1` checks the rule with `build/Assert-NestedCalls.ps1`, which reads the syntax tree of every C#
   file Git tracks, or neither tracks nor ignores, and fails each argument that nests a call, on any line.
 - A clone of NCodeGroup/docs at another commit than the one `.github/workflows/docs.yml` pins can report layout
   problems in the sidebar labels that CI's pinned build does not: check out the pinned commit before reading what
