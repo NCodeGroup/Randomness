@@ -311,7 +311,6 @@ public sealed class CurbyBeaconTests : IDisposable
 
         var expectedPulse = CurbyFixtures.Pulse(1620422);
         var expectedId = CurbyFixtures.CidOf(expectedPulse);
-
         Assert.Equal(expectedId, pulse.Id);
     }
 
