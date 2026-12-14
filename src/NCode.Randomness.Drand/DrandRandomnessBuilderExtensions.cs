@@ -59,10 +59,7 @@ public static class DrandRandomnessBuilderExtensions
         {
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(configuration);
-            builder
-                .Services.AddOptions<DrandBeaconOptions>()
-                .Bind(configuration, binder => binder.ErrorOnUnknownConfiguration = true)
-                .ValidateOnStart();
+            builder.BindDrandOptions(configuration);
             return builder.AddDrandBeaconCore();
         }
 
@@ -105,6 +102,32 @@ public static class DrandRandomnessBuilderExtensions
                 .AddStandardResilienceHandler(ConfigureResilience)
                 .SelectPipelineByAuthority();
             return builder;
+        }
+
+        /// <summary>
+        /// Binds the options from <paramref name="configuration"/>, strictly, unless a registration already bound
+        /// that same configuration: the binder appends a list's items to the ones it holds, so binding one section
+        /// twice, as registering both beacons with it would, would list each mirror twice.
+        /// </summary>
+        /// <param name="configuration">The configuration section to bind.</param>
+        private void BindDrandOptions(IConfiguration configuration)
+        {
+            var services = builder.Services;
+            var bound = services.Any(descriptor =>
+                descriptor.ServiceType == typeof(DrandOptionsBinding)
+                && descriptor.ImplementationInstance is DrandOptionsBinding binding
+                && ReferenceEquals(binding.Configuration, configuration)
+            );
+            if (bound)
+            {
+                return;
+            }
+
+            services.AddSingleton(new DrandOptionsBinding(configuration));
+            services
+                .AddOptions<DrandBeaconOptions>()
+                .Bind(configuration, binder => binder.ErrorOnUnknownConfiguration = true)
+                .ValidateOnStart();
         }
     }
 

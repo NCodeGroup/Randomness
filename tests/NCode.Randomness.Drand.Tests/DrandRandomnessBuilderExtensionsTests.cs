@@ -199,6 +199,25 @@ public class DrandRandomnessBuilderExtensionsTests
     }
 
     [Fact]
+    public async Task AddDrandBeacon_WithTheSameSectionTwice_BindsItOnce()
+    {
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create("Mirrors:0", (string?)"https://relay-1.example/"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon(configuration).AddDrandBeacon(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.NotNull(options.Mirrors);
+        var mirror = Assert.Single(options.Mirrors);
+        Assert.Equal("https://relay-1.example/", mirror.OriginalString);
+    }
+
+    [Fact]
     public async Task AddDrandBeacon_WithOneConfiguration_BindsBothSectionsStrictly()
     {
         KeyValuePair<string, string?>[] entries =
