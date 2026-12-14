@@ -89,7 +89,8 @@ public sealed class RunAPublicDrawSamples
         // end-snippet
 
         Assert.Equal(34271222, round);
-        Assert.Equal(new DateTimeOffset(2026, 11, 25, 14, 30, 30, TimeSpan.Zero), due);
+        var expectedDue = new DateTimeOffset(2026, 11, 25, 14, 30, 30, TimeSpan.Zero);
+        Assert.Equal(expectedDue, due);
         Assert.Equal(round, draw.Pulse.Round);
         Assert.Equal(due, draw.Pulse.Timestamp);
     }
