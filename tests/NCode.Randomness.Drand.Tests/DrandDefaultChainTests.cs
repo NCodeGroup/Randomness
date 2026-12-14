@@ -14,7 +14,7 @@ public class DrandDefaultChainTests
         return info.GetProperty(name);
     }
 
-    #region BeaconName Tests
+    #region BeaconName Property Tests
 
     [Fact]
     public void BeaconName_Always_IsDrandDefault()
@@ -24,7 +24,7 @@ public class DrandDefaultChainTests
 
     #endregion
 
-    #region ChainHash Tests
+    #region ChainHash Property Tests
 
     [Fact]
     public void ChainHash_Always_MatchesTheSavedInfoDocumentOfTheDefaultBeacon()
@@ -39,7 +39,7 @@ public class DrandDefaultChainTests
 
     #endregion
 
-    #region PublicKey Tests
+    #region PublicKey Property Tests
 
     [Fact]
     public void PublicKey_Always_MatchesTheSavedInfoDocument()
@@ -51,7 +51,7 @@ public class DrandDefaultChainTests
 
     #endregion
 
-    #region GenesisTime Tests
+    #region GenesisTime Property Tests
 
     [Fact]
     public void GenesisTime_Always_MatchesTheSavedInfoDocument()
@@ -63,7 +63,7 @@ public class DrandDefaultChainTests
 
     #endregion
 
-    #region Period Tests
+    #region Period Property Tests
 
     [Fact]
     public void Period_Always_MatchesTheSavedInfoDocument()
