@@ -318,6 +318,71 @@ public sealed class DrandBeaconTests : IDisposable
         Assert.Equal([BeaconError.Unavailable, BeaconError.InvalidPulse], errors);
     }
 
+    [Fact]
+    public async Task GetLatestPulseAsync_WhenEveryRelayIsDown_IsUnavailable()
+    {
+        UseTwoRelays();
+        Server.Answer(AddressOf(FirstRelay, "latest"), HttpStatusCode.ServiceUnavailable);
+        Server.Fail(AddressOf(SecondRelay, "latest"), new TaskCanceledException("timeout"));
+        var beacon = Create();
+
+        var exception = await BeaconAssert.AssertBeaconErrorAsync(
+            beacon.GetLatestPulseAsync,
+            DrandDefaults.BeaconName,
+            BeaconError.Unavailable,
+            CancellationToken.None
+        );
+
+        var relays = Assert.IsType<AggregateException>(exception.InnerException);
+        Assert.Equal(2, relays.InnerExceptions.Count);
+    }
+
+    [Fact]
+    public async Task GetLatestPulseAsync_WithDefaultRelays_AsksEachOfDrandsRelaysInOrder()
+    {
+        Options.Mirrors = null;
+        var beacon = Create();
+
+        await BeaconAssert.AssertBeaconErrorAsync(
+            beacon.GetLatestPulseAsync,
+            DrandDefaults.BeaconName,
+            BeaconError.Unavailable,
+            CancellationToken.None
+        );
+
+        string[] expected =
+        [
+            AddressOf("https://api.drand.sh/", "latest"),
+            AddressOf("https://api2.drand.sh/", "latest"),
+            AddressOf("https://api3.drand.sh/", "latest"),
+            AddressOf("https://drand.cloudflare.com/", "latest"),
+        ];
+        Assert.Equal(expected, Server.Addresses);
+    }
+
+    [Fact]
+    public async Task GetLatestPulseAsync_WhenTheCallerCancelsDuringARelay_AsksNoOtherRelay()
+    {
+        UseTwoRelays();
+        using var cancellation = new CancellationTokenSource();
+        Server.Respond(AddressOf(FirstRelay, "latest"), () =>
+        {
+            cancellation.Cancel();
+            throw new OperationCanceledException(cancellation.Token);
+        });
+        Server.Serve(
+            AddressOf(SecondRelay, "latest"),
+            DrandFixtures.Round(DrandFixtures.LatestRound)
+        );
+        var beacon = Create();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await beacon.GetLatestPulseAsync(cancellation.Token)
+        );
+
+        Assert.Equal([AddressOf(FirstRelay, "latest")], Server.Addresses);
+    }
+
     #endregion
 
     #region GetPulseAsync Tests
