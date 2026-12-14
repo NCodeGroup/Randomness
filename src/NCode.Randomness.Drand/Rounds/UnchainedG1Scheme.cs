@@ -45,7 +45,9 @@ internal sealed class UnchainedG1Scheme(G2Affine publicKey) : DrandScheme
         {
             point = G1Affine.FromCompressed(signature);
         }
-        catch (FormatException exception)
+        // The library throws FormatException for a point outside G1 and ArithmeticException for an x coordinate
+        // with no point on the curve.
+        catch (Exception exception) when (exception is FormatException or ArithmeticException)
         {
             throw new DrandFormatException(
                 $"The signature of round {round} is not a point of G1.",

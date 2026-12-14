@@ -175,6 +175,21 @@ public class DrandRoundTests
         Assert.Contains("not a point of G1", exception.Message, StringComparison.Ordinal);
     }
 
+    // The x coordinate 1 has no point on the curve: x^3 + 4 = 5 is not a square in Fp.
+    [Fact]
+    public void Verify_WithXCoordinateOfNoPoint_Throws()
+    {
+        var signature = "80" + new string('0', 92) + "01";
+        var text = RoundJson("1000", signature);
+        var json = Parse(text);
+
+        var exception = Assert.Throws<DrandFormatException>(() =>
+            DrandRound.Verify(json, DrandChain.Quicknet)
+        );
+
+        Assert.Contains("not a point of G1", exception.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Verify_WithNonHexSignature_Throws()
     {
