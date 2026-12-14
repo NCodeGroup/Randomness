@@ -86,7 +86,8 @@ internal static class DagCbor
                 writer.Advance(9);
                 break;
             default:
-                throw new TwineFormatException($"{node.GetType().Name} has no DAG-CBOR encoding.");
+                var nodeTypeName = node.GetType().Name;
+                throw new TwineFormatException($"{nodeTypeName} has no DAG-CBOR encoding.");
         }
     }
 

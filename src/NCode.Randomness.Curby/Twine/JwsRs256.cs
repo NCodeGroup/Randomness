@@ -29,8 +29,10 @@ internal static class JwsRs256
         }
 
         var header = compact.AsSpan(parts[0]);
-        var payload = DecodePart(compact.AsSpan(parts[1]), "payload");
-        var signature = DecodePart(compact.AsSpan(parts[2]), "signature");
+        var payloadPart = compact.AsSpan(parts[1]);
+        var payload = DecodePart(payloadPart, "payload");
+        var signaturePart = compact.AsSpan(parts[2]);
+        var signature = DecodePart(signaturePart, "signature");
         // PKCS #1 v1.5 signatures are deterministic, and with canonical encoding and the exact modulus length, each
         // signature has one spelling, so the signature string, which the pulse's CID hashes, is fixed by the content.
         if (signature.Length != key.KeySize / 8)
@@ -40,15 +42,15 @@ internal static class JwsRs256
             );
         }
 
-        ValidateHeader(DecodePart(header, "header"));
+        var headerBytes = DecodePart(header, "header");
+        ValidateHeader(headerBytes);
         if (!CryptographicOperations.FixedTimeEquals(payload, expectedPayload))
         {
             throw new TwineFormatException("The signature signs other content.");
         }
 
-        var signingInput = Encoding.ASCII.GetBytes(
-            compact[..(parts[1].End.GetOffset(compact.Length))]
-        );
+        var signedLength = parts[1].End.GetOffset(compact.Length);
+        var signingInput = Encoding.ASCII.GetBytes(compact[..signedLength]);
         if (
             !key.VerifyData(
                 signingInput,
@@ -68,23 +70,27 @@ internal static class JwsRs256
     public static RSA ImportKey(IpldMap jwk)
     {
         ArgumentNullException.ThrowIfNull(jwk);
-        if (!string.Equals(jwk.Get<IpldString>("kty").Value, "RSA", StringComparison.Ordinal))
+        var keyType = jwk.Get<IpldString>("kty").Value;
+        if (!string.Equals(keyType, "RSA", StringComparison.Ordinal))
         {
             throw new TwineFormatException("The chain key is not an RSA key.");
         }
 
-        if (
-            jwk.Entries.Any(entry => entry.Key == "alg")
-            && !string.Equals(jwk.Get<IpldString>("alg").Value, Algorithm, StringComparison.Ordinal)
-        )
+        if (jwk.Entries.Any(entry => entry.Key == "alg"))
         {
-            throw new TwineFormatException("The chain key is not an RS256 key.");
+            var algorithm = jwk.Get<IpldString>("alg").Value;
+            if (!string.Equals(algorithm, Algorithm, StringComparison.Ordinal))
+            {
+                throw new TwineFormatException("The chain key is not an RS256 key.");
+            }
         }
 
+        var modulusText = jwk.Get<IpldString>("n").Value;
+        var exponentText = jwk.Get<IpldString>("e").Value;
         var parameters = new RSAParameters
         {
-            Modulus = DecodePart(jwk.Get<IpldString>("n").Value, "n"),
-            Exponent = DecodePart(jwk.Get<IpldString>("e").Value, "e"),
+            Modulus = DecodePart(modulusText, "n"),
+            Exponent = DecodePart(exponentText, "e"),
         };
         var key = RSA.Create();
         try
@@ -191,7 +197,8 @@ internal static class JwsRs256
         }
 
         // The decoder skips white space and ignores nonzero unused bits; re-encoding refuses both.
-        if (!text.SequenceEqual(Base64Url.EncodeToString(bytes)))
+        var encoded = Base64Url.EncodeToString(bytes);
+        if (!text.SequenceEqual(encoded))
         {
             throw new TwineFormatException($"The JWS {part} is not canonical base64url.");
         }

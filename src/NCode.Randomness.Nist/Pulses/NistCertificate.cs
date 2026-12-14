@@ -123,9 +123,8 @@ internal sealed class NistCertificate : IDisposable
         var id = SHA512.HashData(der);
         if (!CryptographicOperations.FixedTimeEquals(id, expectedId))
         {
-            throw new NistFormatException(
-                $"Certificate {Convert.ToHexStringLower(id)} does not hash to its identifier."
-            );
+            var idHex = Convert.ToHexStringLower(id);
+            throw new NistFormatException($"Certificate {idHex} does not hash to its identifier.");
         }
 
         using var certificate = Load(der);
