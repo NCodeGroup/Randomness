@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using NCode.Randomness.Drand.Http;
 using NCode.Randomness.Drand.Rounds;
 using Polly.CircuitBreaker;
 
@@ -297,6 +298,170 @@ public class DrandRandomnessBuilderExtensionsTests
         Assert.Contains("Unknown", exception.Message, StringComparison.Ordinal);
     }
 
+    #endregion
+
+    #region AddDrandDefaultChainBeacon Tests
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_Twice_RegistersOneBeaconNamedDrandDefault()
+    {
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandDefaultChainBeacon().AddDrandDefaultChainBeacon();
+        await using var provider = services.BuildServiceProvider(
+            new ServiceProviderOptions { ValidateOnBuild = true }
+        );
+
+        var beacons = provider.GetServices<IRandomnessBeacon>();
+        var beacon = Assert.Single(beacons);
+        var defaultChainBeacon = provider.GetRequiredService<DrandDefaultChainBeacon>();
+        var status = provider.GetRequiredService<IBeaconStatus>();
+        var statusBeacon = Assert.Single(status.Beacons);
+
+        Assert.Equal(DrandDefaultChain.BeaconName, beacon.Name);
+        Assert.Same(beacon, defaultChainBeacon);
+        Assert.Equal(DrandDefaultChain.BeaconName, statusBeacon.Name);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithAddDrandBeacon_RegistersBothBeaconsOverSharedServices()
+    {
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon().AddDrandDefaultChainBeacon();
+        await using var provider = services.BuildServiceProvider(
+            new ServiceProviderOptions { ValidateOnBuild = true }
+        );
+
+        var names = provider.GetServices<IRandomnessBeacon>().Select(static beacon => beacon.Name);
+        var apis = services.Count(static descriptor => descriptor.ServiceType == typeof(DrandApi));
+        var validators = services.Count(static descriptor =>
+            descriptor.ServiceType == typeof(IValidateOptions<DrandBeaconOptions>)
+        );
+
+        Assert.Equal([DrandDefaults.BeaconName, DrandDefaultChain.BeaconName], names);
+        Assert.Equal(1, apis);
+        Assert.Equal(1, validators);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_Always_UsesTheNamedClientWithItsResilience()
+    {
+        using var handler = new CountingHandler();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandDefaultChainBeacon();
+        services
+            .AddHttpClient(DrandDefaults.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => handler);
+        HttpStandardResilienceOptions? resilience = null;
+        services.PostConfigureAll<HttpStandardResilienceOptions>(options => resilience = options);
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+        using var client = factory.CreateClient(DrandDefaults.HttpClientName);
+        var address = new Uri("https://beacon.example/");
+
+        using var response = await client.GetAsync(address, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal(1, handler.Requests);
+        Assert.NotNull(resilience);
+        Assert.Equal(TimeSpan.FromSeconds(5), resilience.AttemptTimeout.Timeout);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithConfigure_AppliesTheOptions()
+    {
+        var services = new ServiceCollection();
+        services
+            .AddRandomness()
+            .AddDrandDefaultChainBeacon(options => options.MaxResponseBytes = 4096);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>();
+
+        Assert.Equal(4096, options.Value.MaxResponseBytes);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithConfiguration_BindsTheSection()
+    {
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create("BaseAddress", (string?)"https://mirror.example/"),
+            KeyValuePair.Create("Mirrors:0", (string?)"https://relay-1.example/"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandDefaultChainBeacon(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.Equal("https://mirror.example/", options.BaseAddress.OriginalString);
+        Assert.NotNull(options.Mirrors);
+        var mirror = Assert.Single(options.Mirrors);
+        Assert.Equal("https://relay-1.example/", mirror.OriginalString);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithTheSectionAddDrandBeaconBound_BindsItOnce()
+    {
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create("Mirrors:0", (string?)"https://relay-1.example/"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var services = new ServiceCollection();
+        services
+            .AddRandomness()
+            .AddDrandBeacon(configuration)
+            .AddDrandDefaultChainBeacon(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.NotNull(options.Mirrors);
+        var mirror = Assert.Single(options.Mirrors);
+        Assert.Equal("https://relay-1.example/", mirror.OriginalString);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithAnUnknownConfigurationKey_FailsTheHostAtStart()
+    {
+        KeyValuePair<string, string?>[] entries = [KeyValuePair.Create("Unknown", (string?)"1")];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder
+            .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
+            .AddDrandDefaultChainBeacon(configuration);
+        using var host = builder.Build();
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            host.StartAsync()
+        );
+
+        Assert.Contains("Unknown", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithInvalidOptions_FailsTheHostAtStart()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder
+            .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
+            .AddDrandDefaultChainBeacon(options =>
+                options.BaseAddress = new Uri("http://api.drand.sh/")
+            );
+        using var host = builder.Build();
+
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(() =>
+            host.StartAsync()
+        );
+
+        Assert.Contains(
+            "RandomnessBeacons:Drand:BaseAddress",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
     #endregion
 
     /// <summary>
