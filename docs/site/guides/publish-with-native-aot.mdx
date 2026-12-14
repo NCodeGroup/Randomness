@@ -18,9 +18,9 @@ Publishing with `PublishAot` links a native executable, so the machine needs the
 
 ## What the packages do
 
-- **Settings bind at compile time.** `AddRandomness`, `AddCurbyBeacon`, `AddCurbyQuantumBeacon`, `AddNistBeacon` and `AddDrandBeacon` take an `IConfiguration` section, and each package binds it with the configuration binding source generator, so no reflection reads the options classes. A key no setting names still fails the host, as it does without AOT.
+- **Settings bind at compile time.** `AddRandomness`, `AddCurbyBeacon`, `AddCurbyQuantumBeacon`, `AddNistBeacon`, `AddDrandBeacon` and `AddDrandDefaultChainBeacon` take an `IConfiguration` section, and each package binds it with the configuration binding source generator, so no reflection reads the options classes. A key no setting names still fails the host, as it does without AOT.
 - **`AddBeacon<TBeacon>()` keeps the beacon's constructors.** The container calls the public constructors of `TBeacon`, so the method declares that a trimmed application keeps them. Pass a concrete beacon type.
-- **The rest uses no reflection.** The generator, the draws, the verifiers of all four beacons and the HTTP clients with their resilience pipeline publish with no warning. A smoke application, `tests/NCode.Randomness.AotSmoke`, proves it in CI: it is published with `PublishAot`, runs each of them and exits 1 when a result is wrong ([ADR-1023](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+- **The rest uses no reflection.** The generator, the draws, the verifiers of all five beacons and the HTTP clients with their resilience pipeline publish with no warning. A smoke application, `tests/NCode.Randomness.AotSmoke`, proves it in CI: it is published with `PublishAot`, runs each of them and exits 1 when a result is wrong ([ADR-1023](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 
 ## Pitfalls
 

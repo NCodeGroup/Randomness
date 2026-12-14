@@ -76,6 +76,25 @@
       "precommitment": false,
       "fullyInProcess": true,
       "adr": "[ADR-1010: drand rounds are verified against the pinned quicknet key with a managed BLS12-381 library](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1010-drand-rounds-are-verified-against-the-pinned-quicknet-key-with-a-managed-bls12-381-library.md)"
+    },
+    {
+      "id": "drand-default",
+      "name": "drand-default",
+      "title": "drand default chain",
+      "package": "`NCode.Randomness.Drand`",
+      "register": "`AddDrandDefaultChainBeacon()`",
+      "publishes": "A round every 30 seconds, from the League of Entropy, through the same relays as `drand`, in the same order",
+      "randomness": "32 bytes: the SHA-256 of the round's signature",
+      "anchor": "The default chain's group public key, `DrandDefaultChain.PublicKey`",
+      "checks": "The BLS signature of the previous round's signature and the round number, hashed to G2 as RFC 9380 specifies, verifies against the pinned key; every document's text is well-formed Unicode before any member is read",
+      "verifier": "`DrandRoundVerifier`, constructed with `DrandDefaultChain.ChainHash`: the round",
+      "settings": "`RandomnessBeacons:Drand`, shared with `drand`",
+      "pulseId": "The round's signature, in lowercase hex",
+      "maxPulseAge": "10 minutes (`MaxPulseAge`)",
+      "hashChained": false,
+      "precommitment": false,
+      "fullyInProcess": true,
+      "adr": "[ADR-1020: drand's default chain is a beacon of its own beside quicknet, and evmnet is left out](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md)"
     }
   ]
 }

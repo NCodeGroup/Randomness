@@ -8,16 +8,17 @@ using NCode.Randomness.Drand.Rounds;
 namespace NCode.Randomness.Drand;
 
 /// <summary>
-/// The drand beacon: rounds of the pinned quicknet chain, each checked before any byte is used. The round's BLS12-381
-/// signature must verify against the chain's pinned group public key. The randomness is the SHA-256 hash of the
-/// signature. The beacon asks drand's relays one at a time, in order, and returns the first round that verifies.
+/// A drand beacon: rounds of a pinned chain, each checked before any byte is used, named for the chain's beacon. The
+/// round's BLS12-381 signature must verify against the chain's pinned group public key. The randomness is the SHA-256
+/// hash of the signature. The beacon asks drand's relays one at a time, in order, and returns the first round that
+/// verifies. Registered as it is, it follows quicknet; <see cref="DrandDefaultChainBeacon"/> follows the default chain.
 /// </summary>
 /// <param name="api">The client for the drand API.</param>
 /// <param name="chain">The pinned chain whose group public key verifies every round.</param>
-internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessBeacon
+internal class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessBeacon
 {
     /// <inheritdoc/>
-    public string Name => DrandDefaults.BeaconName;
+    public string Name => Chain.BeaconName;
 
     /// <summary>
     /// Gets the client that fetches rounds from the drand API.
@@ -102,7 +103,8 @@ internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessB
             {
                 var message = $"{relay}: {translated.Message}";
                 failures ??= new List<BeaconException>(Api.Relays.Length);
-                failures.Add(new BeaconException(translated.Error, Name, message, exception));
+                var failure = new BeaconException(translated.Error, Name, message, exception);
+                failures.Add(failure);
             }
         }
 
@@ -166,10 +168,11 @@ internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessB
         }
 
         var messages = failures.Select(static failure => failure.Message);
+        var detail = string.Join(" ", messages);
         return new BeaconException(
             BeaconError.Unavailable,
             Name,
-            $"No drand relay served a round: {string.Join(" ", messages)}",
+            $"No drand relay served a round: {detail}",
             relays
         );
     }

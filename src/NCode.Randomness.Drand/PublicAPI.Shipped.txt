@@ -1,5 +1,10 @@
 #nullable enable
 const NCode.Randomness.Drand.DrandBeaconOptions.SectionName = "RandomnessBeacons:Drand" -> string!
+const NCode.Randomness.Drand.DrandDefaultChain.BeaconName = "drand-default" -> string!
+const NCode.Randomness.Drand.DrandDefaultChain.ChainHash = "8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce" -> string!
+const NCode.Randomness.Drand.DrandDefaultChain.GenesisTime = 1595431050 -> long
+const NCode.Randomness.Drand.DrandDefaultChain.Period = 30 -> int
+const NCode.Randomness.Drand.DrandDefaultChain.PublicKey = "868f005eb8e6e4ca0a47c8a77ceaa5309a47978a7c71bc5cce96366b5d7a569937c529eeda66c7293784a9402801af31" -> string!
 const NCode.Randomness.Drand.DrandDefaults.BaseAddress = "https://api.drand.sh/" -> string!
 const NCode.Randomness.Drand.DrandDefaults.BeaconName = "drand" -> string!
 const NCode.Randomness.Drand.DrandDefaults.ChainHash = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971" -> string!
@@ -15,19 +20,29 @@ NCode.Randomness.Drand.DrandBeaconOptions.MaxResponseBytes.get -> int
 NCode.Randomness.Drand.DrandBeaconOptions.MaxResponseBytes.set -> void
 NCode.Randomness.Drand.DrandBeaconOptions.Mirrors.get -> System.Uri![]?
 NCode.Randomness.Drand.DrandBeaconOptions.Mirrors.set -> void
+NCode.Randomness.Drand.DrandDefaultChain
 NCode.Randomness.Drand.DrandDefaults
 NCode.Randomness.Drand.DrandRandomnessBuilderExtensions
 NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!)
 NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandBeacon() -> NCode.Randomness.IRandomnessBuilder!
 NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandBeacon(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!
 NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandBeacon(System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!
+NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandDefaultChainBeacon() -> NCode.Randomness.IRandomnessBuilder!
+NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandDefaultChainBeacon(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!
+NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandDefaultChainBeacon(System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!
 NCode.Randomness.Drand.DrandRounds
 NCode.Randomness.Drand.DrandRoundVerifier
 NCode.Randomness.Drand.DrandRoundVerifier.DrandRoundVerifier() -> void
+NCode.Randomness.Drand.DrandRoundVerifier.DrandRoundVerifier(string! chainHash) -> void
 NCode.Randomness.Drand.DrandRoundVerifier.Verify(System.ReadOnlySpan<byte> round) -> NCode.Randomness.BeaconPulse!
 static NCode.Randomness.Drand.DrandDefaults.Mirrors.get -> System.Collections.Immutable.ImmutableArray<string!>
 static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandBeacon(this NCode.Randomness.IRandomnessBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!
 static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandBeacon(this NCode.Randomness.IRandomnessBuilder! builder, System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!
 static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandBeacon(this NCode.Randomness.IRandomnessBuilder! builder) -> NCode.Randomness.IRandomnessBuilder!
+static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!
+static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder, System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!
+static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder) -> NCode.Randomness.IRandomnessBuilder!
+static NCode.Randomness.Drand.DrandRounds.RoundAt(string! chainHash, System.DateTimeOffset time) -> long
 static NCode.Randomness.Drand.DrandRounds.RoundAt(System.DateTimeOffset time) -> long
 static NCode.Randomness.Drand.DrandRounds.TimeOf(long round) -> System.DateTimeOffset
+static NCode.Randomness.Drand.DrandRounds.TimeOf(string! chainHash, long round) -> System.DateTimeOffset

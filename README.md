@@ -53,7 +53,7 @@ Add only the beacon adapters you use; each adapter package depends on `NCode.Ran
 | `NCode.Randomness` | The secure generator, typed values and ranges, the beacon port, the background collector, draws, a health check and metrics |
 | `NCode.Randomness.Curby` | The CURBy adapter: pulses of the CURBy-RNG chain and rounds of the CURBy-Q chain, each verified against a pinned chain |
 | `NCode.Randomness.Nist` | The NIST Randomness Beacon 2.0 adapter: pulses verified against pinned certificates and their hash chain |
-| `NCode.Randomness.Drand` | The drand adapter: quicknet rounds verified against the League of Entropy's pinned BLS key |
+| `NCode.Randomness.Drand` | The drand adapter: rounds of the quicknet chain and of drand's default chain, each verified against the League of Entropy's pinned BLS key |
 
 ## Quick start
 
@@ -254,9 +254,13 @@ var rolls = Enumerable
   timestamp, its RSA signature must verify over the signed fields, its output must be the hash of those fields and the
   signature, and it must chain to its predecessor's output and match the predecessor's precommitment
   ([ADR-1009](docs/decisions/1009-nist-pulses-are-verified-against-pinned-certificates-and-their-hash-chain-before-any-byte-is-used.md)).
-- Every drand round is verified before use: the BLS signature of the round number, hashed to the curve as RFC 9380
-  specifies, must verify against the pinned quicknet group key, and the randomness is the SHA-256 of that signature
+- Every drand round is verified before use, and the randomness is the SHA-256 of its signature. For the quicknet
+  chain, the BLS signature of the round number, hashed to G1 as RFC 9380 specifies, must verify against the pinned
+  quicknet group key
   ([ADR-1010](docs/decisions/1010-drand-rounds-are-verified-against-the-pinned-quicknet-key-with-a-managed-bls12-381-library.md)).
+  For drand's default chain, the BLS signature of the previous round's signature and the round number, hashed to G2
+  as RFC 9380 specifies, must verify against the pinned default chain group key
+  ([ADR-1020](docs/decisions/1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md)).
 - Documents must hold only the members Twine defines and signatures must be canonically encoded, so a server cannot
   grind a pulse's randomness without breaking its signature or hash. JSON whose text is not well-formed Unicode is
   refused before any member is read.

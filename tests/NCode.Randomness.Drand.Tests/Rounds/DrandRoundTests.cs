@@ -10,15 +10,17 @@ using NCode.Randomness.Drand.Tests.TestDrand;
 
 namespace NCode.Randomness.Drand.Tests.Rounds;
 
+// DrandRound.Verify's tests on the quicknet chain cover UnchainedG1Scheme, the scheme it hands quicknet's rounds to;
+// ChainedG2SchemeTests covers the default chain's scheme through the same method.
 public class DrandRoundTests
 {
     private const long FirstFixtureRound = 1000;
 
-    private static JsonElement Parse(string json) =>
-        JsonElement.Parse(
-            json,
-            new JsonDocumentOptions { MaxDepth = 16, AllowDuplicateProperties = false }
-        );
+    private static JsonElement Parse(string json)
+    {
+        var options = new JsonDocumentOptions { MaxDepth = 16, AllowDuplicateProperties = false };
+        return JsonElement.Parse(json, options);
+    }
 
     private static string SignatureOf(long round)
     {
@@ -84,10 +86,10 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithWrongRandomness_Throws()
     {
+        var randomness = new string('0', 64);
+        var signature = SignatureOf(FirstFixtureRound);
         var json = Parse(
-            $$"""{"round":1000,"randomness":"{{new string('0', 64)}}","signature":"{{SignatureOf(
-                FirstFixtureRound
-            )}}"}"""
+            $$"""{"round":1000,"randomness":"{{randomness}}","signature":"{{signature}}"}"""
         );
 
         var exception = Assert.Throws<DrandFormatException>(() =>
@@ -100,9 +102,8 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithNonStringRandomness_Throws()
     {
-        var json = Parse(
-            $$"""{"round":1000,"randomness":5,"signature":"{{SignatureOf(FirstFixtureRound)}}"}"""
-        );
+        var signature = SignatureOf(FirstFixtureRound);
+        var json = Parse($$"""{"round":1000,"randomness":5,"signature":"{{signature}}"}""");
 
         var exception = Assert.Throws<DrandFormatException>(() =>
             DrandRound.Verify(json, DrandChain.Quicknet)
@@ -152,20 +153,37 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithIdentitySignature_Throws()
     {
-        var text = RoundJson("1000", "c0" + new string('0', 94));
+        var signature = "c0" + new string('0', 94);
+        var text = RoundJson("1000", signature);
         var json = Parse(text);
 
         var exception = Assert.Throws<DrandFormatException>(() =>
             DrandRound.Verify(json, DrandChain.Quicknet)
         );
 
-        Assert.Contains("identity", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("The signature of round 1000 is the identity.", exception.Message);
     }
 
     [Fact]
     public void Verify_WithPointOutsideG1_Throws()
     {
-        var text = RoundJson("1000", "80" + new string('0', 94));
+        var signature = "80" + new string('0', 94);
+        var text = RoundJson("1000", signature);
+        var json = Parse(text);
+
+        var exception = Assert.Throws<DrandFormatException>(() =>
+            DrandRound.Verify(json, DrandChain.Quicknet)
+        );
+
+        Assert.Contains("not a point of G1", exception.Message, StringComparison.Ordinal);
+    }
+
+    // The x coordinate 1 has no point on the curve: x^3 + 4 = 5 is not a square in Fp.
+    [Fact]
+    public void Verify_WithXCoordinateOfNoPoint_Throws()
+    {
+        var signature = "80" + new string('0', 92) + "01";
+        var text = RoundJson("1000", signature);
         var json = Parse(text);
 
         var exception = Assert.Throws<DrandFormatException>(() =>
@@ -178,7 +196,8 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithNonHexSignature_Throws()
     {
-        var text = RoundJson("1000", new string('z', 96));
+        var signature = new string('z', 96);
+        var text = RoundJson("1000", signature);
         var json = Parse(text);
 
         var exception = Assert.Throws<DrandFormatException>(() =>
@@ -191,8 +210,21 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithShortSignature_Throws()
     {
-        var text = RoundJson("1000", new string('0', 94));
+        var signature = new string('0', 94);
+        var text = RoundJson("1000", signature);
         var json = Parse(text);
+
+        var exception = Assert.Throws<DrandFormatException>(() =>
+            DrandRound.Verify(json, DrandChain.Quicknet)
+        );
+
+        Assert.Contains("48 bytes of hexadecimal", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verify_WithNonStringSignature_Throws()
+    {
+        var json = Parse("""{"round":1000,"signature":5}""");
 
         var exception = Assert.Throws<DrandFormatException>(() =>
             DrandRound.Verify(json, DrandChain.Quicknet)
@@ -216,7 +248,8 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithoutRound_Throws()
     {
-        var json = Parse($$"""{"signature":"{{SignatureOf(FirstFixtureRound)}}"}""");
+        var signature = SignatureOf(FirstFixtureRound);
+        var json = Parse($$"""{"signature":"{{signature}}"}""");
 
         var exception = Assert.Throws<DrandFormatException>(() =>
             DrandRound.Verify(json, DrandChain.Quicknet)

@@ -5,7 +5,7 @@ description: Register CURBy, CURBy-Q, NIST and drand, bind their settings, and s
 
 import { Pitfalls } from '@ncodegroup/docs/components';
 
-A public beacon publishes a signed random value on a schedule, and a service that mixes it into its generator or recomputes a draw from it needs the beacon's adapter registered first. Each adapter package registers one beacon, and `AddRandomness()` returns the builder you add them to. This page shows how to register the four beacons, how to bind their settings from configuration, how to shape their HTTP clients, how to add a beacon of your own, and what to watch for.
+A public beacon publishes a signed random value on a schedule, and a service that mixes it into its generator or recomputes a draw from it needs the beacon's adapter registered first. Each adapter package registers its beacons, and `AddRandomness()` returns the builder you add them to. This page shows how to register the five beacons, how to bind their settings from configuration, how to shape their HTTP clients, how to add a beacon of your own, and what to watch for.
 
 ## Register the beacons
 
@@ -14,7 +14,7 @@ Register several beacons, so that no single operator is trusted alone: each puls
 ```cs snippet=SiteAddBeaconsAll
 ```
 
-The beacons are named `curby`, `curby-q`, `nist` and `drand`. [Beacons](/reference/beacons/) lists what each one publishes and how its pulses are verified.
+The beacons are named `curby`, `curby-q`, `nist`, `drand` and `drand-default`. The two drand beacons follow different chains, quicknet and drand's default chain, and share the `RandomnessBeacons:Drand` settings and one HTTP client. [Beacons](/reference/beacons/) lists what each one publishes and how its pulses are verified.
 
 ## Bind settings from configuration
 
@@ -69,5 +69,5 @@ To add a beacon that no adapter covers, implement `IRandomnessBeacon` and regist
 
 ## Next steps
 
-- [Beacons](/reference/beacons/) compares the four beacons and their pulses.
+- [Beacons](/reference/beacons/) compares the five beacons and their pulses.
 - [Run a public draw](/guides/run-a-public-draw/) shows how to commit to a round and draw from it.

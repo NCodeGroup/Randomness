@@ -6,13 +6,21 @@ using Neo.Cryptography.BLS12_381;
 namespace NCode.Randomness.Drand.Rounds;
 
 /// <summary>
-/// A drand chain pinned by its hash, group public key, genesis time and period.
+/// A drand chain pinned by the name of the beacon that follows it, its hash, its signature scheme with the group public
+/// key, its genesis time and its period.
 /// </summary>
+/// <param name="beaconName">The name of the beacon that follows the chain.</param>
 /// <param name="hash">The chain hash, in lowercase hex.</param>
-/// <param name="publicKey">The group public key every round is verified against.</param>
+/// <param name="scheme">The signature scheme, which holds the group public key every round is verified against.</param>
 /// <param name="genesisTime">The time of round 1, in Unix seconds.</param>
 /// <param name="period">The seconds between rounds.</param>
-internal sealed class DrandChain(string hash, G2Affine publicKey, long genesisTime, int period)
+internal sealed class DrandChain(
+    string beaconName,
+    string hash,
+    DrandScheme scheme,
+    long genesisTime,
+    int period
+)
 {
     /// <summary>
     /// Gets the quicknet chain, pinned from <see cref="DrandDefaults"/>.
@@ -27,13 +35,69 @@ internal sealed class DrandChain(string hash, G2Affine publicKey, long genesisTi
     {
         var publicKeyBytes = Convert.FromHexString(DrandDefaults.PublicKey);
         var publicKey = G2Affine.FromCompressed(publicKeyBytes);
+        var scheme = new UnchainedG1Scheme(publicKey);
         return new DrandChain(
+            DrandDefaults.BeaconName,
             DrandDefaults.ChainHash,
-            publicKey,
+            scheme,
             DrandDefaults.GenesisTime,
             DrandDefaults.Period
         );
     }
+
+    /// <summary>
+    /// Gets drand's default chain, pinned from <see cref="DrandDefaultChain"/>.
+    /// </summary>
+    public static DrandChain Default { get; } = CreateDefault();
+
+    /// <summary>
+    /// Creates drand's default chain from <see cref="DrandDefaultChain"/>.
+    /// </summary>
+    /// <returns>The default chain.</returns>
+    private static DrandChain CreateDefault()
+    {
+        var publicKeyBytes = Convert.FromHexString(DrandDefaultChain.PublicKey);
+        var publicKey = G1Affine.FromCompressed(publicKeyBytes);
+        var scheme = new ChainedG2Scheme(publicKey);
+        return new DrandChain(
+            DrandDefaultChain.BeaconName,
+            DrandDefaultChain.ChainHash,
+            scheme,
+            DrandDefaultChain.GenesisTime,
+            DrandDefaultChain.Period
+        );
+    }
+
+    /// <summary>
+    /// Gets the pinned chain with a hash, compared ignoring case: <see cref="Quicknet"/> or <see cref="Default"/>.
+    /// </summary>
+    /// <param name="chainHash">The chain hash, such as a pulse's <see cref="BeaconPulse.Chain"/>.</param>
+    /// <returns>The pinned chain.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="chainHash"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The package pins no chain with that hash.</exception>
+    public static DrandChain FromHash(string chainHash)
+    {
+        ArgumentNullException.ThrowIfNull(chainHash);
+        if (string.Equals(chainHash, Quicknet.Hash, StringComparison.OrdinalIgnoreCase))
+        {
+            return Quicknet;
+        }
+
+        if (string.Equals(chainHash, Default.Hash, StringComparison.OrdinalIgnoreCase))
+        {
+            return Default;
+        }
+
+        throw new ArgumentException(
+            $"The drand package pins no chain with the hash '{chainHash}'.",
+            nameof(chainHash)
+        );
+    }
+
+    /// <summary>
+    /// Gets the name of the beacon that follows the chain, which names its pulses.
+    /// </summary>
+    public string BeaconName { get; } = beaconName;
 
     /// <summary>
     /// Gets the chain hash, in lowercase hex.
@@ -41,9 +105,9 @@ internal sealed class DrandChain(string hash, G2Affine publicKey, long genesisTi
     public string Hash { get; } = hash;
 
     /// <summary>
-    /// Gets the group public key every round is verified against.
+    /// Gets the signature scheme, which holds the group public key every round is verified against.
     /// </summary>
-    public G2Affine PublicKey { get; } = publicKey;
+    public DrandScheme Scheme { get; } = scheme;
 
     /// <summary>
     /// Gets the time of round 1, in Unix seconds.

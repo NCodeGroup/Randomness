@@ -1,26 +1,20 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
-using NCode.Randomness.Drand.Bls;
-using Neo.Cryptography.BLS12_381;
 
 namespace NCode.Randomness.Drand.Rounds;
 
 /// <summary>
-/// A round of a drand quicknet chain whose BLS12-381 signature verified against the chain's pinned group public
-/// key. Members the chain does not sign are ignored, except <c>randomness</c>, which must be the SHA-256 of the
-/// signature when present.
+/// A round of a drand chain whose BLS12-381 signature verified against the chain's pinned group public key, by the
+/// chain's scheme. Members the chain does not sign are ignored, except <c>randomness</c>, which must be the SHA-256 of
+/// the signature when present.
 /// </summary>
 internal sealed class DrandRound
 {
-    /// <summary>
-    /// The number of bytes, 48, in a signature: a compressed point of G1.
-    /// </summary>
-    private const int SignatureLength = 48;
-
     /// <summary>
     /// The number of bytes, 32, in a round's randomness: the SHA-256 hash of its signature.
     /// </summary>
@@ -89,8 +83,8 @@ internal sealed class DrandRound
     }
 
     /// <summary>
-    /// Parses a round document and verifies its signature against the group public key of <paramref name="chain"/>:
-    /// <c>e(signature, g2)</c> must equal <c>e(H(message), key)</c>.
+    /// Parses a round document and verifies its signature against the group public key of <paramref name="chain"/>,
+    /// by the chain's <see cref="DrandChain.Scheme"/>.
     /// </summary>
     /// <param name="json">The JSON document the chain's endpoint served for one round.</param>
     /// <param name="chain">The pinned chain.</param>
@@ -105,44 +99,18 @@ internal sealed class DrandRound
         }
 
         var round = ReadRound(json, chain);
-        var signature = ReadSignature(json);
-
-        G1Affine point;
-        try
-        {
-            point = G1Affine.FromCompressed(signature);
-        }
-        catch (FormatException exception)
-        {
-            throw new DrandFormatException(
-                $"The signature of round {round} is not a point of G1.",
-                exception
-            );
-        }
-
-        if (point.IsIdentity)
-        {
-            throw new DrandFormatException($"The signature of round {round} is the identity.");
-        }
-
-        var key = chain.PublicKey;
-        Span<byte> message = stackalloc byte[SHA256.HashSizeInBytes];
-        MessageOf(round, message);
-        var hashed = G1HashToCurve.Hash(message, Domain);
-        var generator = G2Affine.Generator;
-        if (Bls12.Pairing(in point, in generator) != Bls12.Pairing(in hashed, in key))
-        {
-            throw new DrandFormatException($"The BLS signature of round {round} does not verify.");
-        }
+        var scheme = chain.Scheme;
+        var signature = ReadSignature(json, scheme.SignatureLength);
+        scheme.Verify(json, round, signature);
 
         var randomness = SHA256.HashData(signature);
         if (json.TryGetProperty("randomness", out var claimed))
         {
             var claimedText =
                 claimed.ValueKind == JsonValueKind.String ? claimed.GetString() : null;
+            Span<byte> claimedBytes = stackalloc byte[RandomnessLength];
             if (
-                claimedText is null
-                || !TryReadHex(claimedText, RandomnessLength, out var claimedBytes)
+                !TryReadHex(claimedText, claimedBytes)
                 || !CryptographicOperations.FixedTimeEquals(claimedBytes, randomness)
             )
             {
@@ -185,13 +153,15 @@ internal sealed class DrandRound
     }
 
     /// <summary>
-    /// Reads the signature of a document as 48 bytes of hexadecimal.
+    /// Reads the signature of a document as hexadecimal of the scheme's length.
     /// </summary>
     /// <param name="json">The round document.</param>
-    /// <returns>The 48-byte compressed signature.</returns>
-    /// <exception cref="DrandFormatException">The <c>signature</c> member is missing or not 48 bytes of hexadecimal.
+    /// <param name="length">The number of bytes in a signature of the chain's scheme.</param>
+    /// <returns>The compressed signature.</returns>
+    /// <exception cref="DrandFormatException">The <c>signature</c> member is missing or not <paramref name="length"/>
+    /// bytes of hexadecimal.
     /// </exception>
-    private static byte[] ReadSignature(JsonElement json)
+    private static byte[] ReadSignature(JsonElement json, int length)
     {
         if (!json.TryGetProperty("signature", out var member))
         {
@@ -199,10 +169,11 @@ internal sealed class DrandRound
         }
 
         var text = member.ValueKind == JsonValueKind.String ? member.GetString() : null;
-        if (text is null || !TryReadHex(text, SignatureLength, out var signature))
+        var signature = new byte[length];
+        if (!TryReadHex(text, signature))
         {
             throw new DrandFormatException(
-                "The drand member 'signature' is not 48 bytes of hexadecimal."
+                $"The drand member 'signature' is not {length} bytes of hexadecimal."
             );
         }
 
@@ -210,39 +181,30 @@ internal sealed class DrandRound
     }
 
     /// <summary>
-    /// Decodes hexadecimal text of an exact length.
+    /// Decodes hexadecimal text of an exact length into a caller's buffer, which sets the length.
     /// </summary>
     /// <param name="text">The text to decode.</param>
-    /// <param name="length">The expected number of bytes.</param>
-    /// <param name="bytes">Receives the decoded bytes when the text is valid, and an empty array otherwise.</param>
+    /// <param name="destination">Receives the decoded bytes; its length is the expected number of bytes.</param>
     /// <returns>
-    /// <see langword="true"/> and sets <paramref name="bytes"/> when <paramref name="text"/> is exactly
-    /// <paramref name="length"/> bytes of hexadecimal; otherwise <see langword="false"/>.
+    /// <see langword="true"/> when <paramref name="text"/> is exactly as many bytes of hexadecimal as
+    /// <paramref name="destination"/> holds, which then holds them; otherwise <see langword="false"/>.
     /// </returns>
-    private static bool TryReadHex(string? text, int length, out byte[] bytes)
+    internal static bool TryReadHex(string? text, Span<byte> destination)
     {
-        bytes = [];
-        if (text is null || text.Length != length * 2)
+        if (text is null || text.Length != destination.Length * 2)
         {
             return false;
         }
 
-        try
-        {
-            bytes = Convert.FromHexString(text);
-            return true;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
+        var status = Convert.FromHexString(text, destination, out _, out _);
+        return status == OperationStatus.Done;
     }
 
     /// <summary>
     /// Initializes a round from verified parts; only <see cref="Verify(JsonElement, DrandChain)"/> builds a round.
     /// </summary>
     /// <param name="round">The number of the round.</param>
-    /// <param name="signature">The verified 48-byte signature.</param>
+    /// <param name="signature">The verified compressed signature.</param>
     /// <param name="randomness">The SHA-256 of the signature.</param>
     /// <param name="timestamp">The time the round is due, in UTC.</param>
     private DrandRound(long round, byte[] signature, byte[] randomness, DateTimeOffset timestamp)
@@ -259,7 +221,7 @@ internal sealed class DrandRound
     public long Round { get; }
 
     /// <summary>
-    /// Gets the 48-byte compressed G1 signature of the round.
+    /// Gets the compressed signature of the round: a point of G1 or G2, as the chain's scheme signs.
     /// </summary>
     public byte[] Signature { get; }
 

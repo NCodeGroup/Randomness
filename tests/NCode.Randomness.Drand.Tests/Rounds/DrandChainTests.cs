@@ -31,7 +31,8 @@ public class DrandChainTests
     [Fact]
     public void Quicknet_PublicKey_IsNotIdentityAndIsInSubgroup()
     {
-        var key = DrandChain.Quicknet.PublicKey;
+        var scheme = Assert.IsType<UnchainedG1Scheme>(DrandChain.Quicknet.Scheme);
+        var key = scheme.PublicKey;
 
         Assert.False(key.IsIdentity);
         Assert.True(key.IsTorsionFree);
@@ -42,9 +43,101 @@ public class DrandChainTests
     {
         var chain = DrandChain.Quicknet;
 
+        Assert.Equal(DrandDefaults.BeaconName, chain.BeaconName);
         Assert.Equal(DrandDefaults.ChainHash, chain.Hash);
         Assert.Equal(DrandDefaults.GenesisTime, chain.GenesisTime);
         Assert.Equal(DrandDefaults.Period, chain.Period);
+    }
+
+    #endregion
+
+    #region Default Property Tests
+
+    [Fact]
+    public void Default_Constants_MatchDrandDefaultChain()
+    {
+        var chain = DrandChain.Default;
+
+        Assert.Equal(DrandDefaultChain.BeaconName, chain.BeaconName);
+        Assert.Equal(DrandDefaultChain.ChainHash, chain.Hash);
+        Assert.Equal(DrandDefaultChain.GenesisTime, chain.GenesisTime);
+        Assert.Equal(DrandDefaultChain.Period, chain.Period);
+    }
+
+    [Fact]
+    public void Default_PublicKey_IsNotIdentityAndIsInSubgroup()
+    {
+        var scheme = Assert.IsType<ChainedG2Scheme>(DrandChain.Default.Scheme);
+        var key = scheme.PublicKey;
+
+        Assert.False(key.IsIdentity);
+        Assert.True(key.IsTorsionFree);
+    }
+
+    [Fact]
+    public void Default_Scheme_IsTheChainedSchemeTheSavedInfoDocumentNames()
+    {
+        var info = JsonElement.Parse(DrandFixtures.DefaultInfo);
+        var schemeId = info.GetProperty("schemeID").GetString();
+
+        Assert.Equal("pedersen-bls-chained", schemeId);
+        Assert.IsType<ChainedG2Scheme>(DrandChain.Default.Scheme);
+    }
+
+    [Fact]
+    public void Default_TimeOfLatestFixtureRound_ReturnsItsTimestamp()
+    {
+        var actual = DrandChain.Default.TimeOf(DrandFixtures.DefaultLatestRound);
+
+        Assert.Equal(DrandFixtures.DefaultLatestTimestamp, actual);
+    }
+
+    #endregion
+
+    #region FromHash Tests
+
+    [Fact]
+    public void FromHash_WithQuicknetHash_ReturnsQuicknet()
+    {
+        var actual = DrandChain.FromHash(DrandDefaults.ChainHash);
+
+        Assert.Same(DrandChain.Quicknet, actual);
+    }
+
+    [Fact]
+    public void FromHash_WithDefaultChainHash_ReturnsDefault()
+    {
+        var actual = DrandChain.FromHash(DrandDefaultChain.ChainHash);
+
+        Assert.Same(DrandChain.Default, actual);
+    }
+
+    [Fact]
+    public void FromHash_WithUppercaseHash_ReturnsTheChain()
+    {
+        var hash = DrandDefaultChain.ChainHash.ToUpperInvariant();
+
+        var actual = DrandChain.FromHash(hash);
+
+        Assert.Same(DrandChain.Default, actual);
+    }
+
+    [Fact]
+    public void FromHash_WithUnknownHash_Throws()
+    {
+        var hash = new string('0', 64);
+
+        var exception = Assert.Throws<ArgumentException>(() => DrandChain.FromHash(hash));
+
+        Assert.Equal("chainHash", exception.ParamName);
+    }
+
+    [Fact]
+    public void FromHash_WithNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => DrandChain.FromHash(null!));
+
+        Assert.Equal("chainHash", exception.ParamName);
     }
 
     #endregion
@@ -141,7 +234,8 @@ public class DrandChainTests
     [Fact]
     public void RoundAt_WithOffset_ReturnsRoundOfSameInstant()
     {
-        var time = new DateTimeOffset(2026, 11, 25, 16, 30, 31, TimeSpan.FromHours(2));
+        var offset = TimeSpan.FromHours(2);
+        var time = new DateTimeOffset(2026, 11, 25, 16, 30, 31, offset);
 
         var actual = DrandChain.Quicknet.RoundAt(time);
 

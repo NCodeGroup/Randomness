@@ -25,14 +25,15 @@ public sealed class AddBeaconsSamples
             .AddCurbyBeacon()
             .AddCurbyQuantumBeacon()
             .AddNistBeacon()
-            .AddDrandBeacon();
+            .AddDrandBeacon()
+            .AddDrandDefaultChainBeacon();
         // end-snippet
 
         using var provider = services.BuildServiceProvider();
         var names = provider
             .GetServices<IRandomnessBeacon>()
             .Select(beacon => beacon.Name);
-        Assert.Equal(["curby", "curby-q", "nist", "drand"], names);
+        Assert.Equal(["curby", "curby-q", "nist", "drand", "drand-default"], names);
     }
 
     [Fact]

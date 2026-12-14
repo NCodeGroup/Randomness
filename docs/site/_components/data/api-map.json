@@ -2147,7 +2147,7 @@
         "public static class DrandRandomnessBuilderExtensions",
         "extension(IRandomnessBuilder builder)"
       ],
-      "summary": "Registers the drand beacon.",
+      "summary": "Registers the drand beacons: `drand`, which follows the quicknet chain, and `drand-default`, which follows drand's default chain.",
       "page": "/reference/beacons/",
       "api": [
         "NCode.Randomness.Drand.DrandRandomnessBuilderExtensions",
@@ -2174,6 +2174,28 @@
         "static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandBeacon(this NCode.Randomness.IRandomnessBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!",
         "static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandBeacon(this NCode.Randomness.IRandomnessBuilder! builder, System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!",
         "static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandBeacon(this NCode.Randomness.IRandomnessBuilder! builder) -> NCode.Randomness.IRandomnessBuilder!"
+      ]
+    },
+    {
+      "id": "drandrandomnessbuilderextensions-adddranddefaultchainbeacon",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandRandomnessBuilderExtensions",
+      "member": "AddDrandDefaultChainBeacon",
+      "signatures": [
+        "public static IRandomnessBuilder AddDrandDefaultChainBeacon(this IRandomnessBuilder builder)",
+        "public static IRandomnessBuilder AddDrandDefaultChainBeacon(this IRandomnessBuilder builder, Action<DrandBeaconOptions> configure)",
+        "public static IRandomnessBuilder AddDrandDefaultChainBeacon(this IRandomnessBuilder builder, IConfiguration configuration)"
+      ],
+      "summary": "Registers the beacon of drand's default chain, named `drand-default`, with its default options (the default chain served by `DrandDefaults.BaseAddress`, then by the relays of `DrandDefaults.Mirrors`, verified against the chain's pinned group public key, `DrandDefaultChain.PublicKey`), options set by `configure` or options bound from `configuration`, such as `configuration.GetSection(\"RandomnessBeacons:Drand\")`. It shares the settings and the named client with the beacon `drand`, and registering both with one section binds it once. An unknown configuration key fails the host at start.",
+      "page": "/reference/beacons/",
+      "api": [
+        "NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandDefaultChainBeacon() -> NCode.Randomness.IRandomnessBuilder!",
+        "NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandDefaultChainBeacon(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!",
+        "NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandDefaultChainBeacon(System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!",
+        "static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!",
+        "static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder, System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!",
+        "static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder) -> NCode.Randomness.IRandomnessBuilder!"
       ]
     },
     {
@@ -2312,6 +2334,96 @@
       ]
     },
     {
+      "id": "dranddefaultchain",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandDefaultChain",
+      "member": null,
+      "signatures": [
+        "public static class DrandDefaultChain"
+      ],
+      "summary": "The published constants of drand's default chain, which the beacon `drand-default` follows: a chain whose rounds are chained, each signing the one before it, with a round every 30 seconds since 2020-07-22.",
+      "page": "/reference/beacons/",
+      "api": [
+        "NCode.Randomness.Drand.DrandDefaultChain"
+      ]
+    },
+    {
+      "id": "dranddefaultchain-beaconname",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandDefaultChain",
+      "member": "BeaconName",
+      "signatures": [
+        "public const string BeaconName = \"drand-default\""
+      ],
+      "summary": "The name the beacon of drand's default chain is registered under: `drand-default`.",
+      "page": "/reference/beacons/",
+      "api": [
+        "const NCode.Randomness.Drand.DrandDefaultChain.BeaconName = \"drand-default\" -> string!"
+      ]
+    },
+    {
+      "id": "dranddefaultchain-chainhash",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandDefaultChain",
+      "member": "ChainHash",
+      "signatures": [
+        "public const string ChainHash = \"8990e7a9…\""
+      ],
+      "summary": "The hash of the default chain, in lowercase hex: its identifier in the HTTP API.",
+      "page": "/reference/beacons/",
+      "api": [
+        "const NCode.Randomness.Drand.DrandDefaultChain.ChainHash = \"8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce\" -> string!"
+      ]
+    },
+    {
+      "id": "dranddefaultchain-publickey",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandDefaultChain",
+      "member": "PublicKey",
+      "signatures": [
+        "public const string PublicKey = \"868f005e…\""
+      ],
+      "summary": "The default chain's pinned group public key: a compressed G1 point in lowercase hex. Every round is verified against it, so no server or mirror can substitute another.",
+      "page": "/reference/beacons/",
+      "api": [
+        "const NCode.Randomness.Drand.DrandDefaultChain.PublicKey = \"868f005eb8e6e4ca0a47c8a77ceaa5309a47978a7c71bc5cce96366b5d7a569937c529eeda66c7293784a9402801af31\" -> string!"
+      ]
+    },
+    {
+      "id": "dranddefaultchain-genesistime",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandDefaultChain",
+      "member": "GenesisTime",
+      "signatures": [
+        "public const long GenesisTime = 1595431050"
+      ],
+      "summary": "The time of round 1, in Unix seconds.",
+      "page": "/reference/beacons/",
+      "api": [
+        "const NCode.Randomness.Drand.DrandDefaultChain.GenesisTime = 1595431050 -> long"
+      ]
+    },
+    {
+      "id": "dranddefaultchain-period",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandDefaultChain",
+      "member": "Period",
+      "signatures": [
+        "public const int Period = 30"
+      ],
+      "summary": "The seconds between rounds.",
+      "page": "/reference/beacons/",
+      "api": [
+        "const NCode.Randomness.Drand.DrandDefaultChain.Period = 30 -> int"
+      ]
+    },
+    {
       "id": "drandbeaconoptions",
       "group": "drand",
       "package": "NCode.Randomness.Drand",
@@ -2399,13 +2511,15 @@
       "member": null,
       "signatures": [
         "public sealed class DrandRoundVerifier",
-        "public DrandRoundVerifier()"
+        "public DrandRoundVerifier()",
+        "public DrandRoundVerifier(string chainHash)"
       ],
-      "summary": "Verifies drand quicknet round documents that a caller supplies, without the network, by every check the drand beacon makes: the round's signature must be a point of G1 other than the identity and verify against the pinned group public key for the round number, and a `randomness` member, when present, must be the SHA-256 of the signature. An instance is immutable and thread-safe.",
+      "summary": "Verifies drand round documents that a caller supplies, without the network, by every check the beacon of the pinned chain makes: the round's signature must be a point of the chain's signature group other than the identity and verify against the chain's pinned group public key, and a `randomness` member, when present, must be the SHA-256 of the signature. The parameterless constructor pins the quicknet chain; the other pins the chain `chainHash` names, `DrandDefaults.ChainHash` or `DrandDefaultChain.ChainHash`, compared ignoring case, and throws `ArgumentException` for any other. An instance is immutable and thread-safe.",
       "page": "/guides/check-a-draw/",
       "api": [
         "NCode.Randomness.Drand.DrandRoundVerifier",
-        "NCode.Randomness.Drand.DrandRoundVerifier.DrandRoundVerifier() -> void"
+        "NCode.Randomness.Drand.DrandRoundVerifier.DrandRoundVerifier() -> void",
+        "NCode.Randomness.Drand.DrandRoundVerifier.DrandRoundVerifier(string! chainHash) -> void"
       ]
     },
     {
@@ -2432,7 +2546,7 @@
       "signatures": [
         "public static class DrandRounds"
       ],
-      "summary": "The schedule of the drand quicknet chain's rounds: round 1 is due at `DrandDefaults.GenesisTime`, and each later round `DrandDefaults.Period` seconds after the one before. Fetch a round found by its time as any round by number, such as with `IVerifiableRandomFactory.CreateAsync(\"drand\", DrandRounds.RoundAt(time), context, cancellationToken)`.",
+      "summary": "The schedule of the drand chains' rounds: round 1 is due at the chain's genesis time, and each later round a period after the one before, `DrandDefaults.GenesisTime` and `DrandDefaults.Period` for the quicknet chain, which the members without a chain hash take, and `DrandDefaultChain.GenesisTime` and `DrandDefaultChain.Period` for drand's default chain. Fetch a round found by its time as any round by number, such as with `IVerifiableRandomFactory.CreateAsync(\"drand\", DrandRounds.RoundAt(time), context, cancellationToken)`.",
       "page": "/guides/run-a-public-draw/",
       "api": [
         "NCode.Randomness.Drand.DrandRounds"
@@ -2445,12 +2559,14 @@
       "type": "DrandRounds",
       "member": "RoundAt",
       "signatures": [
-        "public static long RoundAt(DateTimeOffset time)"
+        "public static long RoundAt(DateTimeOffset time)",
+        "public static long RoundAt(string chainHash, DateTimeOffset time)"
       ],
-      "summary": "The quicknet round due at `time`: the last round whose time is at or before it, whatever the time's offset. A time in the future gives the round that will be due then, which a fetch reports as `PulseNotFound` until drand publishes it. It throws `ArgumentOutOfRangeException` for a time before genesis, when no round was due.",
+      "summary": "The round due at `time` of the quicknet chain, or of the chain `chainHash` names, `DrandDefaults.ChainHash` or `DrandDefaultChain.ChainHash`: the last round whose time is at or before it, whatever the time's offset. A time in the future gives the round that will be due then, which a fetch reports as `PulseNotFound` until drand publishes it. It throws `ArgumentOutOfRangeException` for a time before the chain's genesis, when no round was due, and `ArgumentException` for a chain hash the package doesn't pin.",
       "page": "/guides/run-a-public-draw/",
       "api": [
-        "static NCode.Randomness.Drand.DrandRounds.RoundAt(System.DateTimeOffset time) -> long"
+        "static NCode.Randomness.Drand.DrandRounds.RoundAt(System.DateTimeOffset time) -> long",
+        "static NCode.Randomness.Drand.DrandRounds.RoundAt(string! chainHash, System.DateTimeOffset time) -> long"
       ]
     },
     {
@@ -2460,12 +2576,14 @@
       "type": "DrandRounds",
       "member": "TimeOf",
       "signatures": [
-        "public static DateTimeOffset TimeOf(long round)"
+        "public static DateTimeOffset TimeOf(long round)",
+        "public static DateTimeOffset TimeOf(string chainHash, long round)"
       ],
-      "summary": "The time a quicknet round is due, which is its pulse's `Timestamp`: the genesis time plus the period for each round before it. It throws `ArgumentOutOfRangeException` for a round below 1, or past the last round whose time `DateTimeOffset` can hold.",
+      "summary": "The time a round of the quicknet chain, or of the chain `chainHash` names, is due, which is its pulse's `Timestamp`: the chain's genesis time plus its period for each round before it. It throws `ArgumentOutOfRangeException` for a round below 1, or past the last round whose time `DateTimeOffset` can hold, and `ArgumentException` for a chain hash the package doesn't pin.",
       "page": "/guides/run-a-public-draw/",
       "api": [
-        "static NCode.Randomness.Drand.DrandRounds.TimeOf(long round) -> System.DateTimeOffset"
+        "static NCode.Randomness.Drand.DrandRounds.TimeOf(long round) -> System.DateTimeOffset",
+        "static NCode.Randomness.Drand.DrandRounds.TimeOf(string! chainHash, long round) -> System.DateTimeOffset"
       ]
     }
   ]

@@ -14,7 +14,8 @@ using Polly;
 namespace NCode.Randomness.Drand;
 
 /// <summary>
-/// Registers the drand beacon.
+/// Registers the drand beacons: <c>drand</c>, which follows the quicknet chain, and <c>drand-default</c>, which follows
+/// drand's default chain.
 /// </summary>
 public static class DrandRandomnessBuilderExtensions
 {
@@ -59,19 +60,97 @@ public static class DrandRandomnessBuilderExtensions
         {
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(configuration);
-            builder
-                .Services.AddOptions<DrandBeaconOptions>()
-                .Bind(configuration, binder => binder.ErrorOnUnknownConfiguration = true)
-                .ValidateOnStart();
+            builder.BindDrandOptions(configuration);
             return builder.AddDrandBeaconCore();
         }
 
         /// <summary>
-        /// Registers the options validator, the drand API client with its HTTP client and resilience policy, the
-        /// pinned quicknet chain and the drand beacon. Registering it again changes nothing.
+        /// Registers the beacon of drand's default chain, named <c>drand-default</c>, with its default options: the
+        /// default chain served by <see cref="DrandDefaults.BaseAddress"/>, then by the relays of
+        /// <see cref="DrandDefaults.Mirrors"/>, verified against the chain's pinned group public key,
+        /// <see cref="DrandDefaultChain.PublicKey"/>. It shares the <c>RandomnessBeacons:Drand</c> settings and the
+        /// named client <see cref="DrandDefaults.HttpClientName"/> with the beacon <c>drand</c>.
+        /// </summary>
+        /// <returns>The builder, for chaining.</returns>
+        public IRandomnessBuilder AddDrandDefaultChainBeacon()
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            builder.Services.AddOptions<DrandBeaconOptions>().ValidateOnStart();
+            return builder.AddDrandDefaultChainBeaconCore();
+        }
+
+        /// <summary>
+        /// Registers the beacon of drand's default chain with options set by <paramref name="configure"/>, which it
+        /// shares with the beacon <c>drand</c>.
+        /// </summary>
+        /// <param name="configure">Sets the options.</param>
+        /// <returns>The builder, for chaining.</returns>
+        public IRandomnessBuilder AddDrandDefaultChainBeacon(Action<DrandBeaconOptions> configure)
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentNullException.ThrowIfNull(configure);
+            builder
+                .Services.AddOptions<DrandBeaconOptions>()
+                .Configure(configure)
+                .ValidateOnStart();
+            return builder.AddDrandDefaultChainBeaconCore();
+        }
+
+        /// <summary>
+        /// Registers the beacon of drand's default chain with options bound from <paramref name="configuration"/>,
+        /// such as <c>configuration.GetSection("RandomnessBeacons:Drand")</c>, which it shares with the beacon
+        /// <c>drand</c>: registering both with sections at one path, even from two <c>GetSection</c> calls, binds it
+        /// once. An unknown key fails the host at start.
+        /// </summary>
+        /// <param name="configuration">The configuration section to bind.</param>
+        /// <returns>The builder, for chaining.</returns>
+        public IRandomnessBuilder AddDrandDefaultChainBeacon(IConfiguration configuration)
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentNullException.ThrowIfNull(configuration);
+            builder.BindDrandOptions(configuration);
+            return builder.AddDrandDefaultChainBeaconCore();
+        }
+
+        /// <summary>
+        /// Registers the shared services, the pinned quicknet chain and the drand beacon. Registering it again changes
+        /// nothing.
         /// </summary>
         /// <returns>The builder, for chaining.</returns>
         private IRandomnessBuilder AddDrandBeaconCore()
+        {
+            builder.AddDrandServices();
+            var services = builder.Services;
+            services.TryAddSingleton(DrandChain.Quicknet);
+            services.TryAddSingleton<DrandBeacon>();
+            var beacon = ServiceDescriptor.Singleton<IRandomnessBeacon, DrandBeacon>(provider =>
+                provider.GetRequiredService<DrandBeacon>()
+            );
+            services.TryAddEnumerable(beacon);
+            return builder;
+        }
+
+        /// <summary>
+        /// Registers the shared services and the beacon of drand's default chain. Registering it again changes nothing.
+        /// </summary>
+        /// <returns>The builder, for chaining.</returns>
+        private IRandomnessBuilder AddDrandDefaultChainBeaconCore()
+        {
+            builder.AddDrandServices();
+            var services = builder.Services;
+            services.TryAddSingleton<DrandDefaultChainBeacon>();
+            var beacon = ServiceDescriptor.Singleton<IRandomnessBeacon, DrandDefaultChainBeacon>(
+                provider => provider.GetRequiredService<DrandDefaultChainBeacon>()
+            );
+            services.TryAddEnumerable(beacon);
+            return builder;
+        }
+
+        /// <summary>
+        /// Registers the services both drand beacons share: the options validator, and the drand API client with its
+        /// HTTP client and resilience policy. Registering it again changes nothing.
+        /// </summary>
+        private void AddDrandServices()
         {
             var services = builder.Services;
             var validator = ServiceDescriptor.Singleton<
@@ -81,15 +160,9 @@ public static class DrandRandomnessBuilderExtensions
             services.TryAddEnumerable(validator);
             var registered = services.Any(descriptor => descriptor.ServiceType == typeof(DrandApi));
             services.TryAddSingleton<DrandApi>();
-            services.TryAddSingleton(DrandChain.Quicknet);
-            services.TryAddSingleton<DrandBeacon>();
-            var beacon = ServiceDescriptor.Singleton<IRandomnessBeacon, DrandBeacon>(provider =>
-                provider.GetRequiredService<DrandBeacon>()
-            );
-            services.TryAddEnumerable(beacon);
             if (registered)
             {
-                return builder;
+                return;
             }
 
             services
@@ -104,7 +177,43 @@ public static class DrandRandomnessBuilderExtensions
                 )
                 .AddStandardResilienceHandler(ConfigureResilience)
                 .SelectPipelineByAuthority();
-            return builder;
+        }
+
+        /// <summary>
+        /// Binds the options from <paramref name="configuration"/>, strictly, unless a registration already bound a
+        /// section at the same path, or the same configuration when it is not a section.
+        /// </summary>
+        /// <param name="configuration">The configuration section to bind.</param>
+        private void BindDrandOptions(IConfiguration configuration)
+        {
+            // The binder appends a list's items to the ones it holds, so binding the section once per registration,
+            // as registering both beacons with it would, would list each mirror twice. Each GetSection call returns a
+            // new instance, so a section is known by its path. The record lives in the service collection, which
+            // every registration reads, rather than in a static, so one host's registrations never mark another's.
+            var services = builder.Services;
+            var binding = services
+                .Where(static descriptor => descriptor.ServiceType == typeof(DrandOptionsBinding))
+                .Select(static descriptor => descriptor.ImplementationInstance)
+                .OfType<DrandOptionsBinding>()
+                .FirstOrDefault();
+            if (binding is null)
+            {
+                binding = new DrandOptionsBinding();
+                services.TryAddSingleton(binding);
+            }
+
+            var added = configuration is IConfigurationSection section
+                ? binding.SectionPaths.Add(section.Path)
+                : binding.Configurations.Add(configuration);
+            if (!added)
+            {
+                return;
+            }
+
+            services
+                .AddOptions<DrandBeaconOptions>()
+                .Bind(configuration, binder => binder.ErrorOnUnknownConfiguration = true)
+                .ValidateOnStart();
         }
     }
 

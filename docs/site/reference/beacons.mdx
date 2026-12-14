@@ -11,7 +11,7 @@ The matrix below is drawn from one data file, so every beacon is described in th
 
 ## Reading the matrix
 
-- *Hash-chained:* each pulse commits to the one before it, and the package checks that link. A beacon whose rounds stand alone, such as drand, is marked No.
+- *Hash-chained:* each pulse commits to the one before it, and the package checks that link. A beacon whose rounds stand alone, such as drand quicknet, is marked No, and so is drand's default chain: each of its rounds signs the previous round's signature, but the package checks that signature alone and fetches no previous round.
 - *Precommitment checked:* the beacon publishes a commitment to a value before the pulse that reveals it, and the package checks that the revealed value matches.
 - *Verified fully in process:* nothing is left to a tool outside the package. CURBy-Q is the one marked No: its Bell-test certificate and its extraction are left to CURBy's `curby_verify`, and the card's *Checks* line says what the package verifies.
 

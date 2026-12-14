@@ -60,6 +60,51 @@ public class DrandLiveTests
         }
     }
 
+    [LiveFact]
+    public async Task GetLatestPulseAsync_OfTheDefaultChain_ReturnsARecentVerifiedPulse()
+    {
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandDefaultChainBeacon();
+        await using var provider = services.BuildServiceProvider();
+        var beacon = provider.GetRequiredService<DrandDefaultChainBeacon>();
+
+        var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
+
+        var age = DateTimeOffset.UtcNow - pulse.Timestamp;
+        var earliest = TimeSpan.FromMinutes(-2);
+        var latest = TimeSpan.FromMinutes(5);
+
+        Assert.InRange(age, earliest, latest);
+        Assert.Equal(DrandDefaultChain.BeaconName, pulse.Beacon);
+        Assert.Equal(DrandDefaultChain.ChainHash, pulse.Chain);
+    }
+
+    [LiveFact]
+    public async Task GetLatestPulseAsync_OfTheDefaultChainFromEachDefaultMirror_ReturnsAVerifiedPulse()
+    {
+        foreach (var mirror in DrandDefaults.Mirrors)
+        {
+            var services = new ServiceCollection();
+            services
+                .AddRandomness()
+                .AddDrandDefaultChainBeacon(options =>
+                {
+                    options.BaseAddress = new Uri(mirror);
+                    options.Mirrors = [];
+                });
+            await using var provider = services.BuildServiceProvider();
+            var beacon = provider.GetRequiredService<DrandDefaultChainBeacon>();
+
+            var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
+
+            var age = DateTimeOffset.UtcNow - pulse.Timestamp;
+            var earliest = TimeSpan.FromMinutes(-2);
+            var latest = TimeSpan.FromMinutes(5);
+
+            Assert.InRange(age, earliest, latest);
+        }
+    }
+
     #endregion
 
     #region GetPulseAsync Tests
@@ -80,6 +125,21 @@ public class DrandLiveTests
         Assert.Equal(DrandFixtures.FirstRandomness, randomness);
     }
 
+    [LiveFact]
+    public async Task GetPulseAsync_OfTheDefaultChain_VerifiesRoundOne()
+    {
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandDefaultChainBeacon();
+        await using var provider = services.BuildServiceProvider();
+        var beacon = provider.GetRequiredService<DrandDefaultChainBeacon>();
+
+        var pulse = await beacon.GetPulseAsync(1, CancellationToken.None);
+
+        var randomness = Convert.ToHexStringLower(pulse.Randomness);
+
+        Assert.Equal(DrandFixtures.DefaultFirstRandomness, randomness);
+    }
+
     #endregion
 
     #region StartAsync Tests
@@ -87,7 +147,8 @@ public class DrandLiveTests
     [LiveFact]
     public async Task Host_AgainstDrand_MixesAPulseBeforeItStarts()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.RequireInitialPulse = true)
             .AddDrandBeacon();

@@ -21,6 +21,8 @@ The beacons differ in what they pin and what they check. [The beacon reference](
 
 *drand quicknet.* The anchor is the quicknet group public key, `DrandDefaults.PublicKey`. The BLS signature of the round number, hashed to the curve as RFC 9380 specifies, must verify against that key. [ADR-1010](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1010-drand-rounds-are-verified-against-the-pinned-quicknet-key-with-a-managed-bls12-381-library.md) records it.
 
+*drand default chain.* The anchor is the default chain's group public key, `DrandDefaultChain.PublicKey`. The BLS signature of the previous round's signature and the round number, hashed to G2 as RFC 9380 specifies, must verify against that key. [ADR-1020](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md) records it.
+
 ## Well-formed text
 
 System.Text.Json parses a document without decoding its strings, so bad text would surface only when a member is read. Every adapter therefore checks that a JSON document's text is well-formed Unicode before it reads any member: the bytes must be valid UTF-8, and every `\u` escape of a surrogate must be half of a high-low pair. A document that fails the check is refused as an invalid pulse, `BeaconError.InvalidPulse`.

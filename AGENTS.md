@@ -144,3 +144,12 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   binds its configuration with the source generator (`EnableConfigurationBindingGenerator`), and a new public member
   with a run-time path of its own gets a line in `tests/NCode.Randomness.AotSmoke/Program.cs`
   ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+- The template's rule against nesting a call inside another call's arguments (`csharp.instructions.md`) covers every
+  form an argument takes: a call, a `new X(...)` or `new X { ... }`, an operand inside one such as
+  `"80" + new string('0', 94)`, an interpolation hole such as `{string.Join(" ", parts)}`, and each value an assertion
+  takes, such as `Assert.Equal(expected, Build())`. Hoist it into a named local; the local can't share a name with a
+  pattern or lambda variable of the same method, even one an earlier lambda declared (CS0136). The body of a lambda is
+  left alone.
+- A clone of NCodeGroup/docs at another commit than the one `.github/workflows/docs.yml` pins can report layout
+  problems in the sidebar labels that CI's pinned build does not: check out the pinned commit before reading what
+  `node build/site.mjs check` reports as a defect of a page.
