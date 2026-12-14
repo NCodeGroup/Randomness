@@ -14,11 +14,11 @@ public class DrandRoundTests
 {
     private const long FirstFixtureRound = 1000;
 
-    private static JsonElement Parse(string json) =>
-        JsonElement.Parse(
-            json,
-            new JsonDocumentOptions { MaxDepth = 16, AllowDuplicateProperties = false }
-        );
+    private static JsonElement Parse(string json)
+    {
+        var options = new JsonDocumentOptions { MaxDepth = 16, AllowDuplicateProperties = false };
+        return JsonElement.Parse(json, options);
+    }
 
     private static string SignatureOf(long round)
     {
@@ -193,7 +193,8 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithNonHexSignature_Throws()
     {
-        var text = RoundJson("1000", new string('z', 96));
+        var signature = new string('z', 96);
+        var text = RoundJson("1000", signature);
         var json = Parse(text);
 
         var exception = Assert.Throws<DrandFormatException>(() =>
@@ -206,7 +207,8 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithShortSignature_Throws()
     {
-        var text = RoundJson("1000", new string('0', 94));
+        var signature = new string('0', 94);
+        var text = RoundJson("1000", signature);
         var json = Parse(text);
 
         var exception = Assert.Throws<DrandFormatException>(() =>

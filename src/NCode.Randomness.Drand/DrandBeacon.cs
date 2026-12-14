@@ -103,7 +103,8 @@ internal class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessBeacon
             {
                 var message = $"{relay}: {translated.Message}";
                 failures ??= new List<BeaconException>(Api.Relays.Length);
-                failures.Add(new BeaconException(translated.Error, Name, message, exception));
+                var failure = new BeaconException(translated.Error, Name, message, exception);
+                failures.Add(failure);
             }
         }
 

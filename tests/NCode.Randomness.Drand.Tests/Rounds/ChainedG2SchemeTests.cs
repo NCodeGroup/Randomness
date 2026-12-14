@@ -11,11 +11,11 @@ namespace NCode.Randomness.Drand.Tests.Rounds;
 
 public class ChainedG2SchemeTests
 {
-    private static JsonElement Parse(string json) =>
-        JsonElement.Parse(
-            json,
-            new JsonDocumentOptions { MaxDepth = 16, AllowDuplicateProperties = false }
-        );
+    private static JsonElement Parse(string json)
+    {
+        var options = new JsonDocumentOptions { MaxDepth = 16, AllowDuplicateProperties = false };
+        return JsonElement.Parse(json, options);
+    }
 
     private static string MemberOf(long round, string name)
     {

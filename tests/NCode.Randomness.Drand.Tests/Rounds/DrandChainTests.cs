@@ -224,7 +224,8 @@ public class DrandChainTests
     [Fact]
     public void RoundAt_WithOffset_ReturnsRoundOfSameInstant()
     {
-        var time = new DateTimeOffset(2026, 11, 25, 16, 30, 31, TimeSpan.FromHours(2));
+        var offset = TimeSpan.FromHours(2);
+        var time = new DateTimeOffset(2026, 11, 25, 16, 30, 31, offset);
 
         var actual = DrandChain.Quicknet.RoundAt(time);
 

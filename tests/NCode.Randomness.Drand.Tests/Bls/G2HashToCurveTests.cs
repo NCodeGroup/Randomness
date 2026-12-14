@@ -14,7 +14,11 @@ public class G2HashToCurveTests
     private static ReadOnlySpan<byte> Domain =>
         "QUUX-V01-CS02-with-BLS12381G2_XMD:SHA-256_SSWU_RO_"u8;
 
-    private static string Hex(Fp value) => Convert.ToHexStringLower(value.ToArray());
+    private static string Hex(Fp value)
+    {
+        var bytes = value.ToArray();
+        return Convert.ToHexStringLower(bytes);
+    }
 
     #region HashToField Tests
 
