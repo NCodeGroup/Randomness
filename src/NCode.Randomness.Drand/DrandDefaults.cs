@@ -1,6 +1,8 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Immutable;
+
 namespace NCode.Randomness.Drand;
 
 /// <summary>
@@ -46,4 +48,12 @@ public static class DrandDefaults
     /// such as a proxy, with <c>services.AddHttpClient(DrandDefaults.HttpClientName)</c>.
     /// </summary>
     public const string HttpClientName = "NCode.Randomness.Drand";
+
+    /// <summary>
+    /// Gets the base addresses of drand's other public relays, which the beacon asks in order after
+    /// <see cref="BaseAddress"/> when <see cref="DrandBeaconOptions.Mirrors"/> is <see langword="null"/>. Every round
+    /// is verified against <see cref="PublicKey"/>, so a relay can withhold or delay a round but never forge one.
+    /// </summary>
+    public static ImmutableArray<string> Mirrors { get; } =
+    ["https://api2.drand.sh/", "https://api3.drand.sh/", "https://drand.cloudflare.com/"];
 }

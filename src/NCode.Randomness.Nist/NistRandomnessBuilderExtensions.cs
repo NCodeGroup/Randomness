@@ -108,8 +108,9 @@ public static class NistRandomnessBuilderExtensions
     /// circuit-breaker sampling window.
     /// </summary>
     /// <param name="options">The resilience options of the named client.</param>
-    // Copied on purpose from CurbyRandomnessBuilderExtensions in NCode.Randomness.Curby, as
-    // DrandRandomnessBuilderExtensions in NCode.Randomness.Drand copies it: a fix to one copy belongs in the others.
+    // Copied on purpose from CurbyRandomnessBuilderExtensions in NCode.Randomness.Curby: a fix to one copy belongs in
+    // the other. DrandRandomnessBuilderExtensions in NCode.Randomness.Drand fails over between relays instead, as its
+    // ADR-1021 decides.
     private static void ConfigureResilience(HttpStandardResilienceOptions options)
     {
         options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);

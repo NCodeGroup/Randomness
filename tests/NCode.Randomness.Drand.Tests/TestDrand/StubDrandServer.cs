@@ -7,8 +7,9 @@ using System.Text;
 namespace NCode.Randomness.Drand.Tests.TestDrand;
 
 /// <summary>
-/// Answers drand API requests by path from documents a test registers, records every request, and answers 404 for any
-/// other path.
+/// Answers drand API requests from documents a test registers, records every request, and answers 404 for any other
+/// request. A route registered by absolute address, such as <c>https://api2.drand.sh/&lt;path&gt;</c>, answers that
+/// relay alone, and wins over a route registered by path, such as <c>/&lt;path&gt;</c>, which answers every relay.
 /// </summary>
 internal sealed class StubDrandServer : HttpMessageHandler, IHttpClientFactory
 {
@@ -16,6 +17,8 @@ internal sealed class StubDrandServer : HttpMessageHandler, IHttpClientFactory
         new(StringComparer.Ordinal);
 
     public List<string> Requests { get; } = [];
+
+    public List<string> Addresses { get; } = [];
 
     public StubDrandServer Serve(string path, string body, string mediaType = "application/json")
     {
@@ -39,6 +42,12 @@ internal sealed class StubDrandServer : HttpMessageHandler, IHttpClientFactory
         return this;
     }
 
+    public StubDrandServer Respond(string path, Func<HttpResponseMessage> respond)
+    {
+        Routes[path] = respond;
+        return this;
+    }
+
     public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
 
     protected override Task<HttpResponseMessage> SendAsync(
@@ -46,12 +55,15 @@ internal sealed class StubDrandServer : HttpMessageHandler, IHttpClientFactory
         CancellationToken cancellationToken
     )
     {
-        cancellationToken.ThrowIfCancellationRequested();
         var path = request.RequestUri?.AbsolutePath ?? string.Empty;
+        var address = request.RequestUri?.AbsoluteUri ?? string.Empty;
         Requests.Add(path);
-        var response = Routes.TryGetValue(path, out var route)
-            ? route()
-            : new HttpResponseMessage(HttpStatusCode.NotFound);
+        Addresses.Add(address);
+        cancellationToken.ThrowIfCancellationRequested();
+        var response =
+            Routes.TryGetValue(address, out var route) || Routes.TryGetValue(path, out route)
+                ? route()
+                : new HttpResponseMessage(HttpStatusCode.NotFound);
         return Task.FromResult(response);
     }
 }

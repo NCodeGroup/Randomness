@@ -34,6 +34,32 @@ public class DrandLiveTests
         Assert.Equal(pulse.Round - 10, round.Round);
     }
 
+    [LiveFact]
+    public async Task GetLatestPulseAsync_FromEachDefaultMirror_ReturnsAVerifiedPulse()
+    {
+        foreach (var mirror in DrandDefaults.Mirrors)
+        {
+            var services = new ServiceCollection();
+            services
+                .AddRandomness()
+                .AddDrandBeacon(options =>
+                {
+                    options.BaseAddress = new Uri(mirror);
+                    options.Mirrors = [];
+                });
+            await using var provider = services.BuildServiceProvider();
+            var beacon = provider.GetRequiredService<DrandBeacon>();
+
+            var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
+
+            var age = DateTimeOffset.UtcNow - pulse.Timestamp;
+            var earliest = TimeSpan.FromMinutes(-2);
+            var latest = TimeSpan.FromMinutes(5);
+
+            Assert.InRange(age, earliest, latest);
+        }
+    }
+
     #endregion
 
     #region GetPulseAsync Tests

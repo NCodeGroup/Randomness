@@ -33,7 +33,7 @@ public sealed class DrandApiTests : IDisposable
         Server.Serve(Route, json);
         var api = Create();
 
-        var document = await api.GetAsync(Path, CancellationToken.None);
+        var document = await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None);
 
         Assert.NotNull(document);
         var round = document.Value.GetProperty("round").GetInt64();
@@ -48,7 +48,7 @@ public sealed class DrandApiTests : IDisposable
         Server.Serve(Route, json);
         var api = Create();
 
-        await api.GetAsync(Path, CancellationToken.None);
+        await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None);
 
         Assert.Equal([Route], Server.Requests);
     }
@@ -61,7 +61,7 @@ public sealed class DrandApiTests : IDisposable
         Server.Answer(Route, status);
         var api = Create();
 
-        var document = await api.GetAsync(Path, CancellationToken.None);
+        var document = await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None);
 
         Assert.Null(document);
         Assert.Equal([Route], Server.Requests);
@@ -74,7 +74,7 @@ public sealed class DrandApiTests : IDisposable
         var api = Create();
 
         var exception = await Assert.ThrowsAsync<DrandFormatException>(async () =>
-            await api.GetAsync(Path, CancellationToken.None)
+            await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None)
         );
 
         Assert.Contains("text/html", exception.Message, StringComparison.Ordinal);
@@ -90,7 +90,7 @@ public sealed class DrandApiTests : IDisposable
         var api = Create();
 
         var exception = await Assert.ThrowsAsync<DrandFormatException>(async () =>
-            await api.GetAsync(Path, CancellationToken.None)
+            await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None)
         );
 
         Assert.Contains("1024 bytes", exception.Message, StringComparison.Ordinal);
@@ -104,7 +104,7 @@ public sealed class DrandApiTests : IDisposable
         Server.Serve(Route, json);
         var api = Create();
 
-        var document = await api.GetAsync(Path, CancellationToken.None);
+        var document = await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None);
 
         Assert.NotNull(document);
         var text = document.Value.GetString();
@@ -120,7 +120,7 @@ public sealed class DrandApiTests : IDisposable
         var api = Create();
 
         var exception = await Assert.ThrowsAsync<DrandFormatException>(async () =>
-            await api.GetAsync(Path, CancellationToken.None)
+            await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None)
         );
 
         Assert.Contains("malformed JSON", exception.Message, StringComparison.Ordinal);
@@ -133,7 +133,7 @@ public sealed class DrandApiTests : IDisposable
         var api = Create();
 
         var exception = await Assert.ThrowsAsync<DrandFormatException>(async () =>
-            await api.GetAsync(Path, CancellationToken.None)
+            await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None)
         );
 
         Assert.IsAssignableFrom<JsonException>(exception.InnerException);
@@ -146,7 +146,7 @@ public sealed class DrandApiTests : IDisposable
         var api = Create();
 
         var exception = await Assert.ThrowsAsync<DrandFormatException>(async () =>
-            await api.GetAsync(Path, CancellationToken.None)
+            await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None)
         );
 
         Assert.Contains("not well-formed Unicode", exception.Message, StringComparison.Ordinal);
@@ -159,10 +159,91 @@ public sealed class DrandApiTests : IDisposable
         var api = Create();
 
         var exception = await Assert.ThrowsAsync<HttpRequestException>(async () =>
-            await api.GetAsync(Path, CancellationToken.None)
+            await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None)
         );
 
         Assert.Contains("503", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetAsync_FromARelay_RequestsTheRelaysAddress()
+    {
+        const string relay = "https://relay.example/drand/";
+        var json = DrandFixtures.Round(DrandFixtures.LatestRound);
+        Server.Serve(relay + Path, json);
+        var api = Create();
+
+        var document = await api.GetAsync(new Uri(relay), Path, CancellationToken.None);
+
+        Assert.NotNull(document);
+        Assert.Equal([relay + Path], Server.Addresses);
+    }
+
+    [Fact]
+    public async Task GetAsync_FromAnotherRelay_IsNotAnsweredByTheRelaysRoute()
+    {
+        var json = DrandFixtures.Round(DrandFixtures.LatestRound);
+        Server.Serve("https://relay.example/" + Path, json);
+        var api = Create();
+
+        var document = await api.GetAsync(Options.BaseAddress, Path, CancellationToken.None);
+
+        Assert.Null(document);
+        Assert.Equal([DrandDefaults.BaseAddress + Path], Server.Addresses);
+    }
+
+    #endregion
+
+    #region Relays Property Tests
+
+    [Fact]
+    public void Relays_WithDefaultOptions_ListsTheBaseAddressThenDrandsOtherRelays()
+    {
+        var api = Create();
+
+        var relays = api.Relays.Select(static relay => relay.OriginalString);
+
+        Assert.Equal(
+            [
+                "https://api.drand.sh/",
+                "https://api2.drand.sh/",
+                "https://api3.drand.sh/",
+                "https://drand.cloudflare.com/",
+            ],
+            relays
+        );
+    }
+
+    [Fact]
+    public void Relays_WithNoMirrors_ListsTheBaseAddressAlone()
+    {
+        Options.Mirrors = [];
+        var api = Create();
+
+        var relays = api.Relays.Select(static relay => relay.OriginalString);
+
+        Assert.Equal(["https://api.drand.sh/"], relays);
+    }
+
+    [Fact]
+    public void Relays_WithMirrors_ListsEachRelayOnceAtItsFirstPlace()
+    {
+        Options.BaseAddress = new Uri("https://relay-a.example/");
+        Options.Mirrors =
+        [
+            new Uri("https://relay-b.example/"),
+            new Uri("https://RELAY-A.example/"),
+            new Uri("https://relay-c.example/"),
+            new Uri("https://relay-b.example/"),
+        ];
+        var api = Create();
+
+        var relays = api.Relays.Select(static relay => relay.OriginalString);
+
+        Assert.Equal(
+            ["https://relay-a.example/", "https://relay-b.example/", "https://relay-c.example/"],
+            relays
+        );
     }
 
     #endregion

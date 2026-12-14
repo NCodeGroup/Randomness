@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Buffers;
+using System.Collections.Immutable;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
@@ -72,32 +73,72 @@ internal sealed class DrandApi(IHttpClientFactory clients, IOptions<DrandBeaconO
         new($"drand answered with more than {limit} bytes.");
 
     /// <summary>
+    /// Gets the addresses of <see cref="DrandDefaults.Mirrors"/>, parsed once.
+    /// </summary>
+    private static ImmutableArray<Uri> DefaultMirrors { get; } =
+    [.. DrandDefaults.Mirrors.Select(static mirror => new Uri(mirror))];
+
+    /// <summary>
+    /// Lists the relays to ask, in order: <see cref="DrandBeaconOptions.BaseAddress"/>, then
+    /// <see cref="DrandBeaconOptions.Mirrors"/>, or <see cref="DrandDefaults.Mirrors"/> when it is
+    /// <see langword="null"/>, each relay once, at its first place.
+    /// </summary>
+    /// <param name="options">The options that name the relays.</param>
+    /// <returns>The relays, in the order to ask them.</returns>
+    private static ImmutableArray<Uri> ListRelays(DrandBeaconOptions options)
+    {
+        List<Uri> relays = [options.BaseAddress];
+        IEnumerable<Uri> mirrors = options.Mirrors ?? (IEnumerable<Uri>)DefaultMirrors;
+        foreach (var mirror in mirrors)
+        {
+            if (!relays.Contains(mirror))
+            {
+                relays.Add(mirror);
+            }
+        }
+
+        return [.. relays];
+    }
+
+    /// <summary>
     /// Gets the factory that creates the HTTP client for each request.
     /// </summary>
     private IHttpClientFactory Clients { get; } = clients;
 
     /// <summary>
-    /// Gets the options that name the base address and limit the size of a response.
+    /// Gets the options that limit the size of a response.
     /// </summary>
     private DrandBeaconOptions Options { get; } = options.Value;
 
     /// <summary>
-    /// Fetches the JSON document at <paramref name="path"/>, relative to the base address, or returns
-    /// <see langword="null"/> when the API answers 404 or 425.
+    /// Gets the relays the beacon asks, in order: <see cref="DrandBeaconOptions.BaseAddress"/>, then
+    /// <see cref="DrandBeaconOptions.Mirrors"/>, or <see cref="DrandDefaults.Mirrors"/> when it is
+    /// <see langword="null"/>, each relay once, at its first place.
     /// </summary>
-    /// <param name="path">The path to fetch, relative to the base address.</param>
+    public ImmutableArray<Uri> Relays { get; } = ListRelays(options.Value);
+
+    /// <summary>
+    /// Fetches the JSON document at <paramref name="path"/>, relative to <paramref name="relay"/>, or returns
+    /// <see langword="null"/> when the relay answers 404 or 425.
+    /// </summary>
+    /// <param name="relay">The base address of the relay to ask, one of <see cref="Relays"/>.</param>
+    /// <param name="path">The path to fetch, relative to the relay's base address.</param>
     /// <param name="cancellationToken">The token that cancels the request and the read.</param>
     /// <returns>
-    /// The root element of the document, or <see langword="null"/> when the API answers 404 or 425.
+    /// The root element of the document, or <see langword="null"/> when the relay answers 404 or 425.
     /// </returns>
     /// <exception cref="HttpRequestException">The API answered a status other than success, 404 or 425.</exception>
     /// <exception cref="DrandFormatException">
     /// The response is not <c>application/json</c>, its body is larger than the limit, or it is not valid JSON.
     /// </exception>
-    public async ValueTask<JsonElement?> GetAsync(string path, CancellationToken cancellationToken)
+    public async ValueTask<JsonElement?> GetAsync(
+        Uri relay,
+        string path,
+        CancellationToken cancellationToken
+    )
     {
         var client = Clients.CreateClient(DrandDefaults.HttpClientName);
-        var address = new Uri(Options.BaseAddress, path);
+        var address = new Uri(relay, path);
         using var request = new HttpRequestMessage(HttpMethod.Get, address);
         request.Headers.Accept.ParseAdd(JsonMediaType);
         using var response = await client

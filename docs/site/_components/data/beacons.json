@@ -64,7 +64,7 @@
       "title": "drand quicknet",
       "package": "`NCode.Randomness.Drand`",
       "register": "`AddDrandBeacon()`",
-      "publishes": "A round every 3 seconds, from the League of Entropy, through `https://api.drand.sh/`",
+      "publishes": "A round every 3 seconds, from the League of Entropy, through `https://api.drand.sh/`, then `https://api2.drand.sh/`, `https://api3.drand.sh/` and `https://drand.cloudflare.com/` in turn while a relay serves no verified round",
       "randomness": "32 bytes: the SHA-256 of the round's signature",
       "anchor": "The quicknet group public key, `DrandDefaults.PublicKey`",
       "checks": "The BLS signature of the round number, hashed to the curve as RFC 9380 specifies, verifies against the pinned key; every document's text is well-formed Unicode before any member is read",

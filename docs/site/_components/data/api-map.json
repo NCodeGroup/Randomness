@@ -2165,7 +2165,7 @@
         "public static IRandomnessBuilder AddDrandBeacon(this IRandomnessBuilder builder, Action<DrandBeaconOptions> configure)",
         "public static IRandomnessBuilder AddDrandBeacon(this IRandomnessBuilder builder, IConfiguration configuration)"
       ],
-      "summary": "Registers the drand beacon, named `drand`, with its default options (the quicknet chain served by `DrandDefaults.BaseAddress`, verified against the chain's pinned group public key), options set by `configure` or options bound from `configuration`, such as `configuration.GetSection(\"RandomnessBeacons:Drand\")`. An unknown configuration key fails the host at start.",
+      "summary": "Registers the drand beacon, named `drand`, with its default options (the quicknet chain served by `DrandDefaults.BaseAddress`, then by the relays of `DrandDefaults.Mirrors`, verified against the chain's pinned group public key), options set by `configure` or options bound from `configuration`, such as `configuration.GetSection(\"RandomnessBeacons:Drand\")`. An unknown configuration key fails the host at start.",
       "page": "/reference/beacons/",
       "api": [
         "NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandBeacon() -> NCode.Randomness.IRandomnessBuilder!",
@@ -2297,6 +2297,21 @@
       ]
     },
     {
+      "id": "dranddefaults-mirrors",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandDefaults",
+      "member": "Mirrors",
+      "signatures": [
+        "public static ImmutableArray<string> Mirrors { get; }"
+      ],
+      "summary": "The base addresses of drand's other public relays, `https://api2.drand.sh/`, `https://api3.drand.sh/` and `https://drand.cloudflare.com/`, which the beacon asks in order after `BaseAddress` when `DrandBeaconOptions.Mirrors` is `null`. Every round is verified against `PublicKey`, so a relay can withhold or delay a round but never forge one.",
+      "page": "/reference/beacons/",
+      "api": [
+        "static NCode.Randomness.Drand.DrandDefaults.Mirrors.get -> System.Collections.Immutable.ImmutableArray<string!>"
+      ]
+    },
+    {
       "id": "drandbeaconoptions",
       "group": "drand",
       "package": "NCode.Randomness.Drand",
@@ -2337,11 +2352,27 @@
       "signatures": [
         "public Uri BaseAddress { get; set; }"
       ],
-      "summary": "The base address of the drand HTTP API, an absolute `https` URL ending in `/`, with no user info, query or fragment. The default is `DrandDefaults.BaseAddress`. A mirror serves the same data: every round is verified against the pinned group key, so a mirror can withhold rounds but never forge one.",
+      "summary": "The base address of the drand HTTP API, an absolute `https` URL ending in `/`, with no user info, query or fragment: the relay the beacon asks first. The default is `DrandDefaults.BaseAddress`. A mirror serves the same data: every round is verified against the pinned group key, so a mirror can withhold rounds but never forge one.",
       "page": "/reference/configuration/",
       "api": [
         "NCode.Randomness.Drand.DrandBeaconOptions.BaseAddress.get -> System.Uri!",
         "NCode.Randomness.Drand.DrandBeaconOptions.BaseAddress.set -> void"
+      ]
+    },
+    {
+      "id": "drandbeaconoptions-mirrors",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandBeaconOptions",
+      "member": "Mirrors",
+      "signatures": [
+        "public Uri[]? Mirrors { get; set; }"
+      ],
+      "summary": "The relays the beacon asks after `BaseAddress`, in order, when a relay answers anything short of a verified round, each an absolute `https` URL ending in `/`, with no user info, query or fragment. The default, `null`, stands for `DrandDefaults.Mirrors`; a list replaces them, and an empty one, `[]` in JSON, leaves `BaseAddress` alone. A relay listed twice, or equal to `BaseAddress`, is asked once, at its first place.",
+      "page": "/reference/configuration/",
+      "api": [
+        "NCode.Randomness.Drand.DrandBeaconOptions.Mirrors.get -> System.Uri![]?",
+        "NCode.Randomness.Drand.DrandBeaconOptions.Mirrors.set -> void"
       ]
     },
     {

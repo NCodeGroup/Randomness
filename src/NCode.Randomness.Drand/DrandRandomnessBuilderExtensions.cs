@@ -9,6 +9,7 @@ using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using NCode.Randomness.Drand.Http;
 using NCode.Randomness.Drand.Rounds;
+using Polly;
 
 namespace NCode.Randomness.Drand;
 
@@ -21,7 +22,8 @@ public static class DrandRandomnessBuilderExtensions
     {
         /// <summary>
         /// Registers the drand beacon, named <c>drand</c>, with its default options: the quicknet chain served by
-        /// <see cref="DrandDefaults.BaseAddress"/>, verified against the chain's pinned group public key.
+        /// <see cref="DrandDefaults.BaseAddress"/>, then by the relays of <see cref="DrandDefaults.Mirrors"/>, verified
+        /// against the chain's pinned group public key.
         /// </summary>
         /// <returns>The builder, for chaining.</returns>
         public IRandomnessBuilder AddDrandBeacon()
@@ -100,23 +102,27 @@ public static class DrandRandomnessBuilderExtensions
                         PooledConnectionLifetime = TimeSpan.FromMinutes(5),
                     }
                 )
-                .AddStandardResilienceHandler(ConfigureResilience);
+                .AddStandardResilienceHandler(ConfigureResilience)
+                .SelectPipelineByAuthority();
             return builder;
         }
     }
 
     /// <summary>
-    /// Sets the named client's resilience: a 10 s attempt timeout, a 25 s total timeout, two retries and a 60 s
-    /// circuit-breaker sampling window.
+    /// Sets the named client's resilience: one attempt per relay, with a 5 s attempt timeout and a 5 s total timeout,
+    /// and a 60 s circuit-breaker sampling window. The retry strategy handles no outcome, since its attempts can't be
+    /// set to 0: the beacon's next relay is the retry, so four relays that hang take 20 s, within the collector's
+    /// 30 s fetch timeout.
     /// </summary>
     /// <param name="options">The resilience options of the named client.</param>
-    // Copied on purpose from CurbyRandomnessBuilderExtensions in NCode.Randomness.Curby, as
-    // NistRandomnessBuilderExtensions in NCode.Randomness.Nist copies it: a fix to one copy belongs in the others.
+    // Unlike CurbyRandomnessBuilderExtensions and NistRandomnessBuilderExtensions, whose copies retry within one
+    // address, the drand client fails over between relays instead, as ADR-1021 decides.
     private static void ConfigureResilience(HttpStandardResilienceOptions options)
     {
-        options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);
-        options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(25);
-        options.Retry.MaxRetryAttempts = 2;
+        options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+        options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(5);
+        options.Retry.MaxRetryAttempts = 1;
+        options.Retry.ShouldHandle = static _ => PredicateResult.False();
         options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
     }
 }

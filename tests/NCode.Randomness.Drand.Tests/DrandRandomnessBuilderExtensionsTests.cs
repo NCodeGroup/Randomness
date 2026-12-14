@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using NCode.Randomness.Drand.Rounds;
+using Polly.CircuitBreaker;
 
 namespace NCode.Randomness.Drand.Tests;
 
@@ -69,17 +70,48 @@ public class DrandRandomnessBuilderExtensionsTests
 
         using var response = await client.GetAsync(address, CancellationToken.None);
 
-        var expectedAttemptTimeout = TimeSpan.FromSeconds(10);
-        var expectedTotalTimeout = TimeSpan.FromSeconds(25);
+        var expectedAttemptTimeout = TimeSpan.FromSeconds(5);
+        var expectedTotalTimeout = TimeSpan.FromSeconds(5);
         var expectedSamplingDuration = TimeSpan.FromSeconds(60);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Equal(3, handler.Requests);
+        Assert.Equal(1, handler.Requests);
         Assert.NotNull(resilience);
         Assert.Equal(expectedAttemptTimeout, resilience.AttemptTimeout.Timeout);
         Assert.Equal(expectedTotalTimeout, resilience.TotalRequestTimeout.Timeout);
-        Assert.Equal(2, resilience.Retry.MaxRetryAttempts);
+        Assert.Equal(1, resilience.Retry.MaxRetryAttempts);
         Assert.Equal(expectedSamplingDuration, resilience.CircuitBreaker.SamplingDuration);
+    }
+
+    [Fact]
+    public async Task AddDrandBeacon_Always_GivesEachRelayACircuitBreakerOfItsOwn()
+    {
+        using var handler = new CountingHandler();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon();
+        services
+            .AddHttpClient(DrandDefaults.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => handler);
+        services.PostConfigureAll<HttpStandardResilienceOptions>(options =>
+        {
+            options.CircuitBreaker.MinimumThroughput = 2;
+            options.CircuitBreaker.FailureRatio = 0.5;
+        });
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+        using var client = factory.CreateClient(DrandDefaults.HttpClientName);
+        var first = new Uri("https://relay-1.example/");
+        var second = new Uri("https://relay-2.example/");
+        using var firstFailure = await client.GetAsync(first, CancellationToken.None);
+        using var secondFailure = await client.GetAsync(first, CancellationToken.None);
+        await Assert.ThrowsAsync<BrokenCircuitException>(() =>
+            client.GetAsync(first, CancellationToken.None)
+        );
+
+        using var response = await client.GetAsync(second, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal(3, handler.Requests);
     }
 
     [Fact]
@@ -111,6 +143,59 @@ public class DrandRandomnessBuilderExtensionsTests
 
         Assert.Equal("https://mirror.example/", options.BaseAddress.OriginalString);
         Assert.Equal(4096, options.MaxResponseBytes);
+    }
+
+    [Fact]
+    public async Task AddDrandBeacon_WithConfiguredMirrors_BindsThemInOrder()
+    {
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create("Mirrors:0", (string?)"https://relay-1.example/"),
+            KeyValuePair.Create("Mirrors:1", (string?)"https://relay-2.example/"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.NotNull(options.Mirrors);
+        var mirrors = options.Mirrors.Select(static mirror => mirror.OriginalString);
+        Assert.Equal(["https://relay-1.example/", "https://relay-2.example/"], mirrors);
+    }
+
+    [Fact]
+    public async Task AddDrandBeacon_WithAnEmptyJsonMirrorsList_BindsNoMirrors()
+    {
+        var bytes = """{ "Mirrors": [] }"""u8.ToArray();
+        using var json = new MemoryStream(bytes);
+        var configuration = new ConfigurationBuilder().AddJsonStream(json).Build();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.NotNull(options.Mirrors);
+        Assert.Empty(options.Mirrors);
+    }
+
+    [Fact]
+    public async Task AddDrandBeacon_WithoutMirrors_LeavesThemNull()
+    {
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create("BaseAddress", (string?)"https://relay-1.example/"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.Null(options.Mirrors);
     }
 
     [Fact]
@@ -150,6 +235,26 @@ public class DrandRandomnessBuilderExtensionsTests
 
         Assert.Contains(
             "RandomnessBeacons:Drand:BaseAddress",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task AddDrandBeacon_WithAnUnsafeMirror_FailsTheHostAtStart()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder
+            .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
+            .AddDrandBeacon(options => options.Mirrors = [new Uri("http://api2.drand.sh/")]);
+        using var host = builder.Build();
+
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(() =>
+            host.StartAsync()
+        );
+
+        Assert.Contains(
+            "RandomnessBeacons:Drand:Mirrors:0",
             exception.Message,
             StringComparison.Ordinal
         );

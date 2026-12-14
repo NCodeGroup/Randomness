@@ -17,6 +17,9 @@ const long nistRoundNumber = 2043331;
 const long drandRoundNumber = 34271222;
 var drandDocumentName = $"public-{drandRoundNumber}.json";
 var certificateId = NistDefaults.CertificateIds[0];
+var mirrorAddress = DrandDefaults.Mirrors[0];
+var mirror = new Uri(mirrorAddress);
+var primaryHost = new Uri(DrandDefaults.BaseAddress).Host;
 var settings = new Dictionary<string, string?>
 {
     ["Randomness:Mode"] = "Offline",
@@ -25,6 +28,7 @@ var settings = new Dictionary<string, string?>
     ["RandomnessBeacons:Curby:MaxResponseBytes"] = "131072",
     ["RandomnessBeacons:Nist:MaxResponseBytes"] = "32768",
     ["RandomnessBeacons:Nist:CertificateIds:0"] = certificateId,
+    ["RandomnessBeacons:Drand:Mirrors:0"] = mirrorAddress,
     ["RandomnessBeacons:Drand:MaxResponseBytes"] = "8192",
 };
 var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
@@ -42,7 +46,9 @@ services
     .AddDrandBeacon(drandSection);
 services
     .AddHttpClient(DrandDefaults.HttpClientName)
-    .ConfigurePrimaryHttpMessageHandler(() => new RecordedDrandHandler(drandDocumentName));
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        new RecordedDrandHandler(drandDocumentName, primaryHost)
+    );
 var providerOptions = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
 await using var provider = services.BuildServiceProvider(providerOptions);
 
@@ -57,6 +63,8 @@ if (
     || curby.MaxResponseBytes != 131072
     || nist.MaxResponseBytes != 32768
     || !nist.CertificateIds.SequenceEqual([certificateId])
+    || drand.Mirrors is null
+    || !drand.Mirrors.SequenceEqual([mirror])
     || drand.MaxResponseBytes != 8192
 )
 {
@@ -174,7 +182,7 @@ var drandBeacon = provider
 var fetched = await drandBeacon.GetPulseAsync(drandRoundNumber, CancellationToken.None);
 if (fetched.Round != drandRoundNumber || fetched.Id != drandPulse.Id)
 {
-    Console.Error.WriteLine("Drand fetch: the beacon returned another pulse.");
+    Console.Error.WriteLine("Drand fetch: the beacon did not return the round from the mirror.");
     return 1;
 }
 

@@ -20,27 +20,46 @@ internal sealed class DrandBeaconOptionsValidator : IValidateOptions<DrandBeacon
     /// </summary>
     private const int MinResponseBytes = 1024;
 
+    /// <summary>
+    /// The rule a relay's address breaks, which follows the key that names it in a failure message.
+    /// </summary>
+    private const string AddressRule =
+        " must be an absolute https URL ending in '/', with no user info, query or fragment.";
+
+    /// <summary>
+    /// Returns whether <paramref name="address"/> can be a relay's base address: an absolute <c>https</c> URL ending in
+    /// <c>/</c>, with no user info, query or fragment.
+    /// </summary>
+    /// <param name="address">The address to check.</param>
+    /// <returns><see langword="true"/> when the address is safe to ask; otherwise <see langword="false"/>.</returns>
+    // The rule is copied on purpose from CurbyBeaconOptionsValidator in NCode.Randomness.Curby, as
+    // NistBeaconOptionsValidator in NCode.Randomness.Nist copies it: a fix to one copy belongs in the others.
+    private static bool IsRelayAddress(Uri? address) =>
+        address is not null
+        && address.IsAbsoluteUri
+        && address.Scheme == Uri.UriSchemeHttps
+        && address.AbsolutePath.EndsWith('/')
+        && address.UserInfo.Length == 0
+        && address.Query.Length == 0
+        && address.Fragment.Length == 0;
+
     /// <inheritdoc/>
     public ValidateOptionsResult Validate(string? name, DrandBeaconOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         var failures = new List<string>();
-        var address = options.BaseAddress;
-        // The BaseAddress rule is copied on purpose from CurbyBeaconOptionsValidator in NCode.Randomness.Curby, as
-        // NistBeaconOptionsValidator in NCode.Randomness.Nist copies it: a fix to one copy belongs in the others.
-        if (
-            address is null
-            || !address.IsAbsoluteUri
-            || address.Scheme != Uri.UriSchemeHttps
-            || !address.AbsolutePath.EndsWith('/')
-            || address.UserInfo.Length > 0
-            || address.Query.Length > 0
-            || address.Fragment.Length > 0
-        )
+        if (!IsRelayAddress(options.BaseAddress))
         {
-            failures.Add(
-                $"{Prefix}{nameof(options.BaseAddress)} must be an absolute https URL ending in '/', with no user info, query or fragment."
-            );
+            failures.Add($"{Prefix}{nameof(options.BaseAddress)}{AddressRule}");
+        }
+
+        var mirrors = options.Mirrors ?? [];
+        for (var index = 0; index < mirrors.Length; index++)
+        {
+            if (!IsRelayAddress(mirrors[index]))
+            {
+                failures.Add($"{Prefix}{nameof(options.Mirrors)}:{index}{AddressRule}");
+            }
         }
 
         if (options.MaxResponseBytes < MinResponseBytes)
