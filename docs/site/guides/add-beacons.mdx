@@ -39,7 +39,7 @@ The core binds the `Randomness` section strictly, so a key it does not know fail
 
 ## Shape the HTTP client
 
-Each adapter fetches through a named `HttpClient`, such as `CurbyDefaults.HttpClientName`. Add to that client with `AddHttpClient` and the name, for example to set a header that identifies your service. The adapter's client has retries, an attempt timeout and a total timeout, and a circuit breaker, so you add to them and need not rebuild them.
+Each adapter fetches through a named `HttpClient`, such as `CurbyDefaults.HttpClientName`. Add to that client with `AddHttpClient` and the name, for example to set a header that identifies your service. The adapter's client has an attempt timeout, a total timeout and a circuit breaker, and the CURBy and NIST clients retry, while the drand client asks its next relay instead, so you add to them and need not rebuild them.
 
 ```cs snippet=SiteAddBeaconsHttpClient
 ```

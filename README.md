@@ -266,8 +266,8 @@ var rolls = Enumerable
 
 ## Resilience and operations
 
-- Each beacon is fetched on its own loop, with a per-fetch timeout, HTTP retries and a circuit breaker, and back-off
-  with jitter while it fails.
+- Each beacon is fetched on its own loop, with a per-fetch timeout, a circuit breaker, HTTP retries (drand asks its
+  next relay instead) and back-off with jitter while it fails.
 - An outage is logged once when it starts and once when it ends, and the health check reports `Degraded`, never
   `Unhealthy`: no instance should leave service because a beacon is down.
 - `IBeaconStatus` shows each beacon's health and last pulse; `docs/metrics.md` lists the metrics.
