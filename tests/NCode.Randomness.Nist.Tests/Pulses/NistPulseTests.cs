@@ -113,6 +113,7 @@ public class NistPulseTests
             { "pulse.pulseIndex", "0", "'pulseIndex'" },
             { "pulse.chainIndex", "0", "'chainIndex'" },
             { "pulse.statusCode", "-1", "'statusCode'" },
+            { "pulse.version", "2", "'version' is not a string" },
             {
                 "pulse.localRandomValue",
                 $"\"{Hex(HashBytes - 1)}\"",
