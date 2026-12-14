@@ -81,6 +81,18 @@ using var draw = VerifiableRandom.Create(pulse, "example-raffle-2026-11-25");
 ```
 <!-- endSnippet -->
 
+## Rounds by time
+
+drand's rounds are due on a fixed schedule: round 1 at `DrandDefaults.GenesisTime`, and each later round
+`DrandDefaults.Period` seconds after the one before. `DrandRounds.RoundAt(time)` gives the round due at a time, the
+last one due at or before it, and `DrandRounds.TimeOf(round)` the time a round is due, which is its pulse's
+`Timestamp`. A draw can commit to a time and fetch its round as any round by number, such as with
+`IVerifiableRandomFactory.CreateAsync("drand", DrandRounds.RoundAt(time), context, cancellationToken)`; until drand
+publishes the round, the fetch reports `PulseNotFound`. A time before genesis throws `ArgumentOutOfRangeException`.
+[Run a public draw](https://randomness.ncode.io/guides/run-a-public-draw/) shows it, and
+[ADR-1022](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1022-the-drand-round-due-at-a-time-is-computed-by-the-drand-package-and-the-core-gains-no-lookup-by-time.md)
+records the choice.
+
 ## BLS12-381
 
 The pairing arithmetic comes from the managed `Neo.Cryptography.BLS12_381` library, so the package has no native
