@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using NCode.Randomness.Drand.Rounds;
+using Polly.CircuitBreaker;
 
 namespace NCode.Randomness.Drand.Tests;
 
@@ -69,17 +70,48 @@ public class DrandRandomnessBuilderExtensionsTests
 
         using var response = await client.GetAsync(address, CancellationToken.None);
 
-        var expectedAttemptTimeout = TimeSpan.FromSeconds(10);
-        var expectedTotalTimeout = TimeSpan.FromSeconds(25);
+        var expectedAttemptTimeout = TimeSpan.FromSeconds(5);
+        var expectedTotalTimeout = TimeSpan.FromSeconds(5);
         var expectedSamplingDuration = TimeSpan.FromSeconds(60);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Equal(3, handler.Requests);
+        Assert.Equal(1, handler.Requests);
         Assert.NotNull(resilience);
         Assert.Equal(expectedAttemptTimeout, resilience.AttemptTimeout.Timeout);
         Assert.Equal(expectedTotalTimeout, resilience.TotalRequestTimeout.Timeout);
-        Assert.Equal(2, resilience.Retry.MaxRetryAttempts);
+        Assert.Equal(1, resilience.Retry.MaxRetryAttempts);
         Assert.Equal(expectedSamplingDuration, resilience.CircuitBreaker.SamplingDuration);
+    }
+
+    [Fact]
+    public async Task AddDrandBeacon_Always_GivesEachRelayACircuitBreakerOfItsOwn()
+    {
+        using var handler = new CountingHandler();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon();
+        services
+            .AddHttpClient(DrandDefaults.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => handler);
+        services.PostConfigureAll<HttpStandardResilienceOptions>(options =>
+        {
+            options.CircuitBreaker.MinimumThroughput = 2;
+            options.CircuitBreaker.FailureRatio = 0.5;
+        });
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+        using var client = factory.CreateClient(DrandDefaults.HttpClientName);
+        var first = new Uri("https://relay-1.example/");
+        var second = new Uri("https://relay-2.example/");
+        using var firstFailure = await client.GetAsync(first, CancellationToken.None);
+        using var secondFailure = await client.GetAsync(first, CancellationToken.None);
+        await Assert.ThrowsAsync<BrokenCircuitException>(() =>
+            client.GetAsync(first, CancellationToken.None)
+        );
+
+        using var response = await client.GetAsync(second, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal(3, handler.Requests);
     }
 
     [Fact]
