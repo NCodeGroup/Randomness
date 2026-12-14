@@ -31,7 +31,11 @@
         { "slug": "guides/run-without-a-host", "label": "Run without a host" },
         { "slug": "guides/run-a-public-draw", "label": "Run a public draw" },
         { "slug": "guides/check-a-draw", "label": "Check a draw offline" },
-        { "slug": "guides/monitor-beacons", "label": "Monitor the beacons" }
+        { "slug": "guides/monitor-beacons", "label": "Monitor the beacons" },
+        {
+          "slug": "guides/publish-with-native-aot",
+          "label": "Publish with native AOT"
+        }
       ]
     },
     {

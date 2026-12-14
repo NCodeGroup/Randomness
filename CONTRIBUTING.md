@@ -27,8 +27,11 @@ Once in each clone, run `git config core.hooksPath .githooks`. It turns on `.git
 | The local gate before a push | `./build/gate.ps1 -Fast` |
 | Only the tests a filter matches | `./build/gate.ps1 -Fast -Filter 'FullyQualifiedName~OrderStore'` |
 | Format C# | `dotnet csharpier format .` |
+| Publish the smoke application with native AOT and run it | `./build/Test-Aot.ps1` |
 
 The gate restores the tools, checks the sample keys, that the READMEs' samples match their tests and that the API map covers the public API of the four packages, then runs the Definition of Done, which checks the decision index, checks the Markdown links as CI's Markdown checks job does when Node.js is on `PATH`, checks the formatting, builds in Release with warnings as errors, runs the tests, packs and ends with `Definition of Done: PASSED`. CI runs `./build/gate.ps1` on every pull request. A README sample is a test in `tests/NCode.Randomness.Readme.Tests/ReadmeSamplesTests.cs`: change it there and run `dotnet mdsnippets` to copy it into the READMEs ([ADR-1014](docs/decisions/1014-readme-samples-are-compiled-tests-that-markdownsnippets-copies-into-the-readmes.md)).
+
+`./build/Test-Aot.ps1` needs the platform's native toolchain, so the gate does not run it and CI's `aot` job does; the gate runs `./build/Test-TestAot.ps1`, which tests that script with a fake `dotnet` ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 
 CI fails when the tests cover less than 90% of the statements or 80% of the branches, the OpenSSF Best Practices gold thresholds, as `./.template/Test-Coverage.ps1` reports from the coverage the tests write ([the decision](docs/decisions/project-template/0026-tests-gate-coverage-at-the-gold-thresholds-and-a-release-waits-for-them.md)). `./build/dod.ps1` collects it and runs the check in its Coverage stage once the solution has a `*.Tests` project. Run `./.template/Test-Coverage.ps1` after the tests to see the figures.
 

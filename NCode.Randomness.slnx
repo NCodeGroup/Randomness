@@ -12,5 +12,6 @@
     <Project Path="tests/NCode.Randomness.Drand.Tests/NCode.Randomness.Drand.Tests.csproj" />
     <Project Path="tests/NCode.Randomness.Readme.Tests/NCode.Randomness.Readme.Tests.csproj" />
     <Project Path="tests/NCode.Randomness.Site.Tests/NCode.Randomness.Site.Tests.csproj" />
+    <Project Path="tests/NCode.Randomness.AotSmoke/NCode.Randomness.AotSmoke.csproj" />
   </Folder>
 </Solution>

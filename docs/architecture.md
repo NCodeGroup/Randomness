@@ -70,6 +70,9 @@ flowchart LR
 - A caller never waits on the network: beacons are collected in the background, and a beacon outage degrades and never
   fails ([ADR-1002](decisions/1002-beacons-are-adapters-collected-in-the-background-and-an-outage-degrades-never-fails.md)).
 - An adapter returns only verified pulses, against a trust anchor it pins.
+- Every package is trim and native AOT compatible: no reflection the trimmer cannot see, configuration bound by the
+  source generator, and a smoke application published with `PublishAot` proves it in CI
+  ([ADR-1023](decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 - The sampling algorithms are a published contract: a change that alters the bytes they read is a new draw algorithm
   ([ADR-1004](decisions/1004-reproducible-draws-are-a-versioned-specified-algorithm-and-never-a-secure-random.md)).
 - Decisions the design rests on are recorded in [decisions/](decisions/README.md).

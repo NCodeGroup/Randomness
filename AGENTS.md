@@ -25,7 +25,8 @@ Run from the repository root in PowerShell 7.6 or later.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Models: planning and re-planning run on Opus and every other stage on Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in `docs/decisions/project-template/`).
-- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): `dotnet tool restore`, the sample keys, README samples, API map and beacon decisions checks, each tested offline first, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Gate: `./build/gate.ps1` (the full gate CI runs) or `./build/gate.ps1 -Fast` (Debug, no pack): `dotnet tool restore`, the sample keys, README samples, API map and beacon decisions checks, each tested offline first, the native AOT script's offline check `./build/Test-TestAot.ps1`, then the Definition of Done, `./build/dod.ps1`, whose Format stage `dotnet csharpier format .` fixes; it ends with `Definition of Done: PASSED`. Record a public API change with `./build/Update-PublicApi.ps1`
+- Native AOT: `./build/Test-Aot.ps1` publishes `tests/NCode.Randomness.AotSmoke` with `PublishAot` and runs it; CI's `aot` job runs it, and the gate doesn't, because it needs the platform's native toolchain (the C++ build tools on Windows, `clang` and `zlib1g-dev` on Linux). The gate runs `./build/Test-TestAot.ps1`, which tests that script with a fake `dotnet` ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md))
 - Samples: `dotnet mdsnippets` copies the README samples from the tests
 - Site: with [NCodeGroup/docs](https://github.com/NCodeGroup/docs) cloned into a folder named `docs` beside the main checkout and set up as its README says, and Node.js on `PATH` at the version its `.node-version` names, `node build/site.mjs build --out <folder>` builds the documentation site from `docs/site/` into a folder outside this repository, `node build/site.mjs check --out <folder>` loads each page of that build at 1440, 1280, 1024 and 390 px and names every element that leaves its content column, and `node build/site.mjs dev` serves it; the launcher finds the toolchain from the main checkout and from a plan's worktree alike, and none of them writes here. A session whose shell has no `node` on `PATH` gets the release the toolchain's `.node-version` names through nvs, such as `. nvs.ps1 use <version>` in the same command as the build or the check, because the Landing section's `prelude` is `none` and the plan's checks run in a fresh shell
 
@@ -137,3 +138,9 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
 - A type that only its own factory builds, such as `NistPulse.Parse`, `NistCertificate.Parse` or `DrandRound.Verify`,
   keeps a private classic constructor: a primary constructor can't be private, so it would let any code in the
   assembly build an unverified instance, and `csharp.instructions.md` asks for one only where it can express the type.
+- All four packages are trimmable and AOT compatible, and stay so: library code uses no reflection, dynamic code or
+  `Type.GetType` the trimmer cannot see, a trim or AOT warning is fixed in the code and never suppressed, one that
+  cannot be fixed is annotated with `RequiresUnreferencedCode` or `RequiresDynamicCode` and its reason, each package
+  binds its configuration with the source generator (`EnableConfigurationBindingGenerator`), and a new public member
+  with a run-time path of its own gets a line in `tests/NCode.Randomness.AotSmoke/Program.cs`
+  ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).

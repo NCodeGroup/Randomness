@@ -47,6 +47,8 @@ One registration adds the generator and three beacons, and one `ISecureRandom` m
 - Fetch pulses in the background, so no random value waits on the network.
 - Draw unbiased values of every integer type.
 - Make draws that anyone can reproduce from one pulse, by the algorithm `ncode-randomness-draw/1`.
+- Publish with trimming or native AOT: all four packages build with no trim or AOT warning, and a smoke application
+  published with `PublishAot` proves it. [Publish with trimming or native AOT](/guides/publish-with-native-aot/)
 
 </Card>
 <Card title="It does not">
@@ -73,6 +75,7 @@ One registration adds the generator and three beacons, and one `ISecureRandom` m
   - [add beacons](/guides/add-beacons/)
   - [choose a mode](/guides/choose-a-mode/)
   - [monitor the beacons](/guides/monitor-beacons/)
+  - [publish with trimming or native AOT](/guides/publish-with-native-aot/)
   - [see every setting](/reference/configuration/)
 - **I run a draw others check, and I need to…**
   - [run a public draw](/guides/run-a-public-draw/)

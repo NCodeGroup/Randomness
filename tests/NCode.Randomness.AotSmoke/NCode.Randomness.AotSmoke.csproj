@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The smoke application (ADR-1023): build/Test-Aot.ps1 publishes it with PublishAot and runs it. It is neither a
+       package nor a test project. Recorded.props compiles the recorded-document helpers and copies the adapters'
+       recorded documents beside the executable, as the README and site sample projects do. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NCode.Randomness\NCode.Randomness.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Randomness.Curby\NCode.Randomness.Curby.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Randomness.Nist\NCode.Randomness.Nist.csproj" />
+    <ProjectReference Include="..\..\src\NCode.Randomness.Drand\NCode.Randomness.Drand.csproj" />
+  </ItemGroup>
+  <Import Project="..\Shared\Recorded.props" />
+</Project>
