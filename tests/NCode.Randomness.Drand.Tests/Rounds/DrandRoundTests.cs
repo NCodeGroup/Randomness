@@ -152,7 +152,8 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithIdentitySignature_Throws()
     {
-        var text = RoundJson("1000", "c0" + new string('0', 94));
+        var signature = "c0" + new string('0', 94);
+        var text = RoundJson("1000", signature);
         var json = Parse(text);
 
         var exception = Assert.Throws<DrandFormatException>(() =>
@@ -165,7 +166,8 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithPointOutsideG1_Throws()
     {
-        var text = RoundJson("1000", "80" + new string('0', 94));
+        var signature = "80" + new string('0', 94);
+        var text = RoundJson("1000", signature);
         var json = Parse(text);
 
         var exception = Assert.Throws<DrandFormatException>(() =>

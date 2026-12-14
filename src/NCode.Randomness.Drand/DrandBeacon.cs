@@ -168,10 +168,11 @@ internal class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessBeacon
         }
 
         var messages = failures.Select(static failure => failure.Message);
+        var detail = string.Join(" ", messages);
         return new BeaconException(
             BeaconError.Unavailable,
             Name,
-            $"No drand relay served a round: {string.Join(" ", messages)}",
+            $"No drand relay served a round: {detail}",
             relays
         );
     }

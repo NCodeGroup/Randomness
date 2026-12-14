@@ -149,9 +149,10 @@ public class DrandRoundVerifierTests
     public void Verify_WithSignatureOffG2_IsInvalid()
     {
         var signature = DefaultChainMember(2, "signature");
+        var offG2 = "80" + new string('0', 190);
         var json = DrandFixtures
             .DefaultRound(2)
-            .Replace(signature, "80" + new string('0', 190), StringComparison.Ordinal);
+            .Replace(signature, offG2, StringComparison.Ordinal);
         var round = Utf8(json);
         var verifier = new DrandRoundVerifier(DrandDefaultChain.ChainHash);
 

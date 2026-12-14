@@ -108,9 +108,10 @@ public sealed class DrandDefaultChainBeaconTests : IDisposable
     public async Task GetPulseAsync_WithSignatureOffG2_IsInvalid()
     {
         var signature = MemberOf(2, "signature");
+        var offG2 = "80" + new string('0', 190);
         var json = DrandFixtures
             .DefaultRound(2)
-            .Replace(signature, "80" + new string('0', 190), StringComparison.Ordinal);
+            .Replace(signature, offG2, StringComparison.Ordinal);
         Server.Serve(ChainPath + "2", json);
         var beacon = Create();
 

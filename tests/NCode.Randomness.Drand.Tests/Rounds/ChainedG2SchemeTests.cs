@@ -99,7 +99,8 @@ public class ChainedG2SchemeTests
     public void Verify_WithPointOutsideG2_Throws()
     {
         var previous = MemberOf(2, "previous_signature");
-        var text = RoundJson(2, "80" + new string('0', 190), previous);
+        var signature = "80" + new string('0', 190);
+        var text = RoundJson(2, signature, previous);
 
         var exception = AssertRejected(text, DrandChain.Default);
 
@@ -129,7 +130,8 @@ public class ChainedG2SchemeTests
     public void Verify_WithIdentitySignature_Throws()
     {
         var previous = MemberOf(2, "previous_signature");
-        var text = RoundJson(2, "c0" + new string('0', 190), previous);
+        var signature = "c0" + new string('0', 190);
+        var text = RoundJson(2, signature, previous);
 
         var exception = AssertRejected(text, DrandChain.Default);
 
