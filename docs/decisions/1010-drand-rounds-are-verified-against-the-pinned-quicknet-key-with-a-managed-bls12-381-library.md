@@ -1,6 +1,6 @@
 # 1010. drand rounds are verified against the pinned quicknet key with a managed BLS12-381 library
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 1020)
 - **Date:** 2026-11-25
 - **Deciders:** NCode Group maintainers
 
