@@ -21,7 +21,8 @@ public class G2IsogenyTests
     [InlineData(3)]
     public void Map_WithPointOfTheIsogenousCurve_ReturnsPointOnTheCurve(int start)
     {
-        var x = new Fp2(FieldElements.FromInteger(start), Fp.One);
+        var real = FieldElements.FromInteger(start);
+        var x = new Fp2(real, Fp.One);
         var gx = x.Square() * x + A * x + B;
         while (!Fp2Elements.IsSquare(gx))
         {

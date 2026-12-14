@@ -8,8 +8,12 @@ namespace NCode.Randomness.Drand.Tests.Bls;
 
 public class Fp2ElementsTests
 {
-    private static Fp2 Element(int c0, int c1) =>
-        new(FieldElements.FromInteger(c0), FieldElements.FromInteger(c1));
+    private static Fp2 Element(int c0, int c1)
+    {
+        var real = FieldElements.FromInteger(c0);
+        var imaginary = FieldElements.FromInteger(c1);
+        return new Fp2(real, imaginary);
+    }
 
     #region FromHex Tests
 

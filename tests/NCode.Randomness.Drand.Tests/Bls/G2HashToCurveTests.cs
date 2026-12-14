@@ -45,11 +45,15 @@ public class G2HashToCurveTests
 
         var u = G2HashToCurve.HashToField(bytes, Domain);
 
+        var actualU0c0 = Hex(u[0].C0);
+        var actualU0c1 = Hex(u[0].C1);
+        var actualU1c0 = Hex(u[1].C0);
+        var actualU1c1 = Hex(u[1].C1);
         Assert.Equal(2, u.Length);
-        Assert.Equal(u0c0, Hex(u[0].C0));
-        Assert.Equal(u0c1, Hex(u[0].C1));
-        Assert.Equal(u1c0, Hex(u[1].C0));
-        Assert.Equal(u1c1, Hex(u[1].C1));
+        Assert.Equal(u0c0, actualU0c0);
+        Assert.Equal(u0c1, actualU0c1);
+        Assert.Equal(u1c0, actualU1c0);
+        Assert.Equal(u1c1, actualU1c1);
     }
 
     #endregion
@@ -102,10 +106,14 @@ public class G2HashToCurveTests
 
         var point = G2HashToCurve.MapToCurve(u);
 
-        Assert.Equal(xc0, Hex(point.X.C0));
-        Assert.Equal(xc1, Hex(point.X.C1));
-        Assert.Equal(yc0, Hex(point.Y.C0));
-        Assert.Equal(yc1, Hex(point.Y.C1));
+        var actualXc0 = Hex(point.X.C0);
+        var actualXc1 = Hex(point.X.C1);
+        var actualYc0 = Hex(point.Y.C0);
+        var actualYc1 = Hex(point.Y.C1);
+        Assert.Equal(xc0, actualXc0);
+        Assert.Equal(xc1, actualXc1);
+        Assert.Equal(yc0, actualYc0);
+        Assert.Equal(yc1, actualYc1);
     }
 
     #endregion
@@ -169,11 +177,15 @@ public class G2HashToCurveTests
 
         var point = G2HashToCurve.Hash(bytes, Domain);
 
+        var actualXc0 = Hex(point.X.C0);
+        var actualXc1 = Hex(point.X.C1);
+        var actualYc0 = Hex(point.Y.C0);
+        var actualYc1 = Hex(point.Y.C1);
         Assert.True(point.IsTorsionFree);
-        Assert.Equal(xc0, Hex(point.X.C0));
-        Assert.Equal(xc1, Hex(point.X.C1));
-        Assert.Equal(yc0, Hex(point.Y.C0));
-        Assert.Equal(yc1, Hex(point.Y.C1));
+        Assert.Equal(xc0, actualXc0);
+        Assert.Equal(xc1, actualXc1);
+        Assert.Equal(yc0, actualYc0);
+        Assert.Equal(yc1, actualYc1);
     }
 
     #endregion
