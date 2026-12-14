@@ -55,6 +55,9 @@ beacon's code and against the same pinned anchor, and returns the pulse the beac
 - `drand`: `DrandRoundVerifier`, in `NCode.Randomness.Drand`, takes the round
   (`https://api.drand.sh/<chain hash>/public/<round>`); the quicknet chain's key is a constant, so it needs no chain
   document.
+- `drand-default`: `DrandRoundVerifier`, constructed with the chain's hash,
+  `new DrandRoundVerifier(DrandDefaultChain.ChainHash)`, takes the round, served at the same address with the default
+  chain's hash; that chain's key is a constant too.
 
 ```csharp
 var pulse = new CurbyPulseVerifier().Verify(

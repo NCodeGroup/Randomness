@@ -27,7 +27,7 @@ flowchart LR
     end
     CurbyApi[("api.entwine.me<br/>CURBy Twine chains")]
     NistApi[("beacon.nist.gov<br/>NIST Randomness Beacon 2.0")]
-    DrandApi[("api.drand.sh<br/>drand quicknet")]
+    DrandApi[("api.drand.sh<br/>drand quicknet and default chain")]
 
     App --> Ext --> Secure
     App --> Draws
@@ -61,7 +61,7 @@ flowchart LR
 | `HealthChecks/BeaconHealthCheck` | Reports a beacon outage as `Degraded`. |
 | `NCode.Randomness.Curby` | The CURBy adapter: the Twine HTTP client and the verification of chains and pulses, and the CURBy-Q rounds ([ADR-1007](decisions/1007-curby-q-rounds-are-verified-as-curbys-client-verifies-them-and-their-extraction-is-left-to-curby-verify.md), [ADR-1003](decisions/1003-curby-pulses-are-verified-against-a-pinned-chain-before-any-byte-is-used.md), [ADR-1005](decisions/1005-twine-verification-is-implemented-in-the-adapter-without-an-ipld-dependency.md)). |
 | `NCode.Randomness.Nist` | The NIST Randomness Beacon 2.0 adapter: the HTTP client, and the verification of pulses against pinned certificates and their hash chain ([ADR-1009](decisions/1009-nist-pulses-are-verified-against-pinned-certificates-and-their-hash-chain-before-any-byte-is-used.md)). |
-| `NCode.Randomness.Drand` | The drand adapter: the HTTP client, and the verification of quicknet rounds against the pinned BLS12-381 group key ([ADR-1010](decisions/1010-drand-rounds-are-verified-against-the-pinned-quicknet-key-with-a-managed-bls12-381-library.md)). |
+| `NCode.Randomness.Drand` | The drand adapter: the HTTP client, and the verification of rounds of the quicknet chain and of drand's default chain against their pinned BLS12-381 group keys ([ADR-1010](decisions/1010-drand-rounds-are-verified-against-the-pinned-quicknet-key-with-a-managed-bls12-381-library.md), [ADR-1020](decisions/1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md)). |
 
 ## Design Rules
 

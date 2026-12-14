@@ -22,8 +22,8 @@ exposes up to 511 buffered bytes per shard.
 ## Threat Model
 
 The trust boundary is the process: the operating system's CSPRNG and the pinned trust anchors (CURBy's chain
-identifiers, NIST's certificate identifiers and drand's group public key) are trusted; the network, the beacon API, any
-mirror, and the beacon operator's future behavior are not.
+identifiers, NIST's certificate identifiers and drand's group public keys) are trusted; the network, the beacon API,
+any mirror, and the beacon operator's future behavior are not.
 
 | Threat | In scope | Countered by |
 | --- | --- | --- |
