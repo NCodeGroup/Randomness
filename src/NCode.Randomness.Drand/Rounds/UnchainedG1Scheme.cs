@@ -13,7 +13,7 @@ namespace NCode.Randomness.Drand.Rounds;
 /// SHA-256 of the round number, and the group public key is a point of G2.
 /// </summary>
 /// <param name="publicKey">The group public key every round is verified against.</param>
-internal sealed class UnchainedG1Scheme(G2Affine publicKey) : DrandScheme
+internal class UnchainedG1Scheme(G2Affine publicKey) : DrandScheme
 {
     /// <summary>
     /// The number of bytes, 48, in a signature: a compressed point of G1.
@@ -38,7 +38,7 @@ internal sealed class UnchainedG1Scheme(G2Affine publicKey) : DrandScheme
     /// <exception cref="DrandFormatException">
     /// The signature is not a point of G1, is the identity, or does not verify.
     /// </exception>
-    public override void Verify(JsonElement json, long round, byte[] signature)
+    public override void Verify(JsonElement json, long round, ReadOnlySpan<byte> signature)
     {
         G1Affine point;
         try
@@ -57,7 +57,7 @@ internal sealed class UnchainedG1Scheme(G2Affine publicKey) : DrandScheme
 
         if (point.IsIdentity)
         {
-            throw new DrandFormatException($"The signature of round {round} is the identity.");
+            throw SignatureIsIdentity(round);
         }
 
         var key = PublicKey;
@@ -67,7 +67,7 @@ internal sealed class UnchainedG1Scheme(G2Affine publicKey) : DrandScheme
         var generator = G2Affine.Generator;
         if (Bls12.Pairing(in point, in generator) != Bls12.Pairing(in hashed, in key))
         {
-            throw new DrandFormatException($"The BLS signature of round {round} does not verify.");
+            throw SignatureDoesNotVerify(round);
         }
     }
 }

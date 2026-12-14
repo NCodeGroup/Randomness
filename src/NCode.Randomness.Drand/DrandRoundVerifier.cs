@@ -49,8 +49,7 @@ public sealed class DrandRoundVerifier
     /// <exception cref="ArgumentException">The package pins no chain with that hash.</exception>
     public DrandRoundVerifier(string chainHash)
     {
-        var chain = DrandChain.FromHash(chainHash);
-        Chain = chain;
+        Chain = DrandChain.FromHash(chainHash);
     }
 
     /// <summary>

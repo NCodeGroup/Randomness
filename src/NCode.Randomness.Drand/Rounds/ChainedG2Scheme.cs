@@ -16,7 +16,7 @@ namespace NCode.Randomness.Drand.Rounds;
 /// 32-byte group hash.
 /// </summary>
 /// <param name="publicKey">The group public key every round is verified against.</param>
-internal sealed class ChainedG2Scheme(G1Affine publicKey) : DrandScheme
+internal class ChainedG2Scheme(G1Affine publicKey) : DrandScheme
 {
     /// <summary>
     /// The number of bytes, 96, in a signature: a compressed point of G2.
@@ -75,9 +75,10 @@ internal sealed class ChainedG2Scheme(G1Affine publicKey) : DrandScheme
     /// The previous signature is missing or malformed, or the signature is not a point of G2, is the identity, or does
     /// not verify.
     /// </exception>
-    public override void Verify(JsonElement json, long round, byte[] signature)
+    public override void Verify(JsonElement json, long round, ReadOnlySpan<byte> signature)
     {
-        var previous = ReadPreviousSignature(json, round);
+        Span<byte> previousBuffer = stackalloc byte[Length];
+        var previous = ReadPreviousSignature(json, round, previousBuffer);
 
         G2Affine point;
         try
@@ -96,7 +97,7 @@ internal sealed class ChainedG2Scheme(G1Affine publicKey) : DrandScheme
 
         if (point.IsIdentity)
         {
-            throw new DrandFormatException($"The signature of round {round} is the identity.");
+            throw SignatureIsIdentity(round);
         }
 
         var key = PublicKey;
@@ -106,20 +107,26 @@ internal sealed class ChainedG2Scheme(G1Affine publicKey) : DrandScheme
         var generator = G1Affine.Generator;
         if (Bls12.Pairing(in generator, in point) != Bls12.Pairing(in key, in hashed))
         {
-            throw new DrandFormatException($"The BLS signature of round {round} does not verify.");
+            throw SignatureDoesNotVerify(round);
         }
     }
 
     /// <summary>
-    /// Reads the previous signature of a document: 96 bytes of hexadecimal, or for round 1 the 32 of the group hash.
+    /// Reads the previous signature of a document into a caller's buffer: 96 bytes of hexadecimal, or for round 1 the
+    /// 32 of the group hash. The previous signature is public and hashed once, so it lives on the caller's stack.
     /// </summary>
     /// <param name="json">The round document.</param>
     /// <param name="round">The round number.</param>
-    /// <returns>The previous signature's bytes.</returns>
+    /// <param name="destination">Receives the previous signature: at least 96 bytes.</param>
+    /// <returns>The part of <paramref name="destination"/> that holds the previous signature.</returns>
     /// <exception cref="DrandFormatException">
     /// The <c>previous_signature</c> member is missing or not the expected bytes of hexadecimal.
     /// </exception>
-    private static byte[] ReadPreviousSignature(JsonElement json, long round)
+    private static ReadOnlySpan<byte> ReadPreviousSignature(
+        JsonElement json,
+        long round,
+        Span<byte> destination
+    )
     {
         if (!json.TryGetProperty("previous_signature", out var member))
         {
@@ -127,8 +134,9 @@ internal sealed class ChainedG2Scheme(G1Affine publicKey) : DrandScheme
         }
 
         var length = round == 1 ? GroupHashLength : Length;
+        var previous = destination[..length];
         var text = member.ValueKind == JsonValueKind.String ? member.GetString() : null;
-        if (!DrandRound.TryReadHex(text, length, out var previous))
+        if (!DrandRound.TryReadHex(text, previous))
         {
             throw new DrandFormatException(
                 $"The drand member 'previous_signature' of round {round} is not {length} bytes of hexadecimal."

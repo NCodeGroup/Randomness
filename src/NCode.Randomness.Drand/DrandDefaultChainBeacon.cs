@@ -11,4 +11,4 @@ namespace NCode.Randomness.Drand;
 /// a type of its own so the container registers it beside the quicknet beacon.
 /// </summary>
 /// <param name="api">The client for the drand API, which both beacons share.</param>
-internal sealed class DrandDefaultChainBeacon(DrandApi api) : DrandBeacon(api, DrandChain.Default);
+internal class DrandDefaultChainBeacon(DrandApi api) : DrandBeacon(api, DrandChain.Default);

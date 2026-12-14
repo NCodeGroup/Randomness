@@ -1,6 +1,7 @@
 // Copyright © NCode Group
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -107,9 +108,9 @@ internal sealed class DrandRound
         {
             var claimedText =
                 claimed.ValueKind == JsonValueKind.String ? claimed.GetString() : null;
+            Span<byte> claimedBytes = stackalloc byte[RandomnessLength];
             if (
-                claimedText is null
-                || !TryReadHex(claimedText, RandomnessLength, out var claimedBytes)
+                !TryReadHex(claimedText, claimedBytes)
                 || !CryptographicOperations.FixedTimeEquals(claimedBytes, randomness)
             )
             {
@@ -168,7 +169,8 @@ internal sealed class DrandRound
         }
 
         var text = member.ValueKind == JsonValueKind.String ? member.GetString() : null;
-        if (text is null || !TryReadHex(text, length, out var signature))
+        var signature = new byte[length];
+        if (!TryReadHex(text, signature))
         {
             throw new DrandFormatException(
                 $"The drand member 'signature' is not {length} bytes of hexadecimal."
@@ -179,32 +181,23 @@ internal sealed class DrandRound
     }
 
     /// <summary>
-    /// Decodes hexadecimal text of an exact length.
+    /// Decodes hexadecimal text of an exact length into a caller's buffer, which sets the length.
     /// </summary>
     /// <param name="text">The text to decode.</param>
-    /// <param name="length">The expected number of bytes.</param>
-    /// <param name="bytes">Receives the decoded bytes when the text is valid, and an empty array otherwise.</param>
+    /// <param name="destination">Receives the decoded bytes; its length is the expected number of bytes.</param>
     /// <returns>
-    /// <see langword="true"/> and sets <paramref name="bytes"/> when <paramref name="text"/> is exactly
-    /// <paramref name="length"/> bytes of hexadecimal; otherwise <see langword="false"/>.
+    /// <see langword="true"/> when <paramref name="text"/> is exactly as many bytes of hexadecimal as
+    /// <paramref name="destination"/> holds, which then holds them; otherwise <see langword="false"/>.
     /// </returns>
-    internal static bool TryReadHex(string? text, int length, out byte[] bytes)
+    internal static bool TryReadHex(string? text, Span<byte> destination)
     {
-        bytes = [];
-        if (text is null || text.Length != length * 2)
+        if (text is null || text.Length != destination.Length * 2)
         {
             return false;
         }
 
-        try
-        {
-            bytes = Convert.FromHexString(text);
-            return true;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
+        var status = Convert.FromHexString(text, destination, out _, out _);
+        return status == OperationStatus.Done;
     }
 
     /// <summary>
