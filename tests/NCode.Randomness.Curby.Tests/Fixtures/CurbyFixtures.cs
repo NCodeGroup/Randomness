@@ -31,6 +31,9 @@ internal static class CurbyFixtures
         JsonNode.Parse(json)?["cid"]?["/"]?.GetValue<string>()
         ?? throw new InvalidOperationException("No CID.");
 
-    private static string Read(string name) =>
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+    private static string Read(string name)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
+        return File.ReadAllText(path);
+    }
 }

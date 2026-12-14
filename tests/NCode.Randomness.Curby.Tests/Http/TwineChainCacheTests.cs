@@ -86,7 +86,8 @@ public sealed class TwineChainCacheTests : IDisposable
             await Cache.GetAsync(cid, "rng", CancellationToken.None)
         );
         Server.Serve(ChainPath, CurbyFixtures.Chain);
-        Time.Advance(new CurbyBeaconOptions().ChainRetryDelay);
+        var retryDelay = new CurbyBeaconOptions().ChainRetryDelay;
+        Time.Advance(retryDelay);
         var chain = await Cache.GetAsync(cid, "rng", CancellationToken.None);
 
         Assert.NotNull(chain);

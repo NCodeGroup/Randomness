@@ -23,11 +23,9 @@ public class CurbyLiveTests
         var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
         var round = await beacon.GetPulseAsync(pulse.Round - 10, CancellationToken.None);
 
-        Assert.InRange(
-            DateTimeOffset.UtcNow - pulse.Timestamp,
-            TimeSpan.FromMinutes(-2),
-            TimeSpan.FromMinutes(5)
-        );
+        var minimumAge = TimeSpan.FromMinutes(-2);
+        var maximumAge = TimeSpan.FromMinutes(5);
+        Assert.InRange(DateTimeOffset.UtcNow - pulse.Timestamp, minimumAge, maximumAge);
         Assert.Equal(64, pulse.Randomness.Length);
         Assert.Equal(pulse.Round - 10, round.Round);
     }
@@ -53,7 +51,8 @@ public class CurbyLiveTests
     [LiveFact]
     public async Task Host_AgainstCurby_MixesAPulseBeforeItStarts()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.RequireInitialPulse = true)
             .AddCurbyBeacon();
@@ -64,7 +63,8 @@ public class CurbyLiveTests
         var value = host.Services.GetRequiredService<ISecureRandom>().NextInteger(1, 7);
         await host.StopAsync();
 
-        Assert.Equal(BeaconHealth.Healthy, Assert.Single(status.Beacons).Health);
+        var beacon = Assert.Single(status.Beacons);
+        Assert.Equal(BeaconHealth.Healthy, beacon.Health);
         Assert.InRange(value, 1, 6);
     }
 }

@@ -117,11 +117,14 @@ public sealed class CurbyQuantumBeaconTests : IDisposable
         var expected = new List<string>();
         for (var i = 3; i >= 0; i--)
         {
-            expected.Add(BellPulsePath(builder, round, i));
+            var path = BellPulsePath(builder, round, i);
+            expected.Add(path);
         }
 
+        var requests = BellPulseRequests(builder);
+
         Assert.Equal(round.Randomness, pulse.Randomness);
-        Assert.Equal(expected, BellPulseRequests(builder));
+        Assert.Equal(expected, requests);
     }
 
     [Fact]
@@ -136,11 +139,14 @@ public sealed class CurbyQuantumBeaconTests : IDisposable
         var expected = new List<string>();
         for (var i = 9; i >= 0; i--)
         {
-            expected.Add(BellPulsePath(builder, round, i));
+            var path = BellPulsePath(builder, round, i);
+            expected.Add(path);
         }
 
+        var requests = BellPulseRequests(builder);
+
         Assert.Equal(round.Randomness, pulse.Randomness);
-        Assert.Equal(expected, BellPulseRequests(builder));
+        Assert.Equal(expected, requests);
     }
 
     [Fact]

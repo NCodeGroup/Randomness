@@ -18,18 +18,19 @@ public class CurbyRandomnessBuilderExtensionsTests
     {
         var services = new ServiceCollection();
         services.AddRandomness().AddCurbyBeacon().AddCurbyBeacon();
-        await using var provider = services.BuildServiceProvider(
-            new ServiceProviderOptions { ValidateOnBuild = true }
-        );
+        var providerOptions = new ServiceProviderOptions { ValidateOnBuild = true };
+        await using var provider = services.BuildServiceProvider(providerOptions);
 
-        var beacon = Assert.Single(provider.GetServices<IRandomnessBeacon>());
+        var beacons = provider.GetServices<IRandomnessBeacon>();
+        var beacon = Assert.Single(beacons);
+        var resolved = provider.GetRequiredService<CurbyBeacon>();
+        var status = provider.GetRequiredService<IBeaconStatus>();
+        var statusBeacons = status.Beacons;
+        var beaconStatus = Assert.Single(statusBeacons);
 
         Assert.Equal(CurbyDefaults.BeaconName, beacon.Name);
-        Assert.Same(beacon, provider.GetRequiredService<CurbyBeacon>());
-        Assert.Equal(
-            CurbyDefaults.BeaconName,
-            Assert.Single(provider.GetRequiredService<IBeaconStatus>().Beacons).Name
-        );
+        Assert.Same(beacon, resolved);
+        Assert.Equal(CurbyDefaults.BeaconName, beaconStatus.Name);
     }
 
     [Fact]
@@ -65,20 +66,19 @@ public class CurbyRandomnessBuilderExtensionsTests
         services.AddRandomness().AddCurbyBeacon(options => options.MaxResponseBytes = 4096);
         await using var provider = services.BuildServiceProvider();
 
-        Assert.Equal(
-            4096,
-            provider.GetRequiredService<IOptions<CurbyBeaconOptions>>().Value.MaxResponseBytes
-        );
+        var curby = provider.GetRequiredService<IOptions<CurbyBeaconOptions>>().Value;
+
+        Assert.Equal(4096, curby.MaxResponseBytes);
     }
 
     [Fact]
     public async Task AddCurbyBeacon_WithConfiguration_BindsTheSection()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection([
-                KeyValuePair.Create("BaseAddress", (string?)"https://mirror.example/twine/"),
-            ])
-            .Build();
+        KeyValuePair<string, string?>[] settings =
+        [
+            KeyValuePair.Create("BaseAddress", (string?)"https://mirror.example/twine/"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
         services.AddRandomness().AddCurbyBeacon(configuration);
         await using var provider = services.BuildServiceProvider();
@@ -91,16 +91,16 @@ public class CurbyRandomnessBuilderExtensionsTests
     [Fact]
     public async Task AddCurbyBeacon_WithOneConfiguration_BindsBothSectionsStrictly()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection([
-                KeyValuePair.Create("Randomness:Mode", (string?)"InitializeOnly"),
-                KeyValuePair.Create("RandomnessBeacons:Curby:MaxResponseBytes", (string?)"8192"),
-            ])
-            .Build();
+        KeyValuePair<string, string?>[] settings =
+        [
+            KeyValuePair.Create("Randomness:Mode", (string?)"InitializeOnly"),
+            KeyValuePair.Create("RandomnessBeacons:Curby:MaxResponseBytes", (string?)"8192"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
-        services
-            .AddRandomness(configuration.GetSection(RandomnessOptions.SectionName))
-            .AddCurbyBeacon(configuration.GetSection(CurbyBeaconOptions.SectionName));
+        var randomnessSection = configuration.GetSection(RandomnessOptions.SectionName);
+        var curbySection = configuration.GetSection(CurbyBeaconOptions.SectionName);
+        services.AddRandomness(randomnessSection).AddCurbyBeacon(curbySection);
         await using var provider = services.BuildServiceProvider();
 
         var randomness = provider.GetRequiredService<IOptions<RandomnessOptions>>().Value;
@@ -113,7 +113,8 @@ public class CurbyRandomnessBuilderExtensionsTests
     [Fact]
     public async Task AddCurbyBeacon_WithInvalidOptions_FailsTheHostAtStart()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
             .AddCurbyBeacon(options => options.BaseAddress = new Uri("http://api.entwine.me/"));
