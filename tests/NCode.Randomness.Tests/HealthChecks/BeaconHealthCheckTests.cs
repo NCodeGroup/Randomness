@@ -15,10 +15,9 @@ public class BeaconHealthCheckTests : UnitTestBase
     public async Task CheckHealthAsync_WhenOffline_IsHealthy()
     {
         var status = CreateStatus(BeaconMode.Offline);
+        var context = new HealthCheckContext();
 
-        var result = await new BeaconHealthCheck(status.Object).CheckHealthAsync(
-            new HealthCheckContext()
-        );
+        var result = await new BeaconHealthCheck(status.Object).CheckHealthAsync(context);
 
         Assert.Equal(HealthStatus.Healthy, result.Status);
     }
@@ -26,15 +25,12 @@ public class BeaconHealthCheckTests : UnitTestBase
     [Fact]
     public async Task CheckHealthAsync_WhenEveryBeaconIsHealthyOrPending_IsHealthy()
     {
-        var status = CreateStatus(
-            BeaconMode.Continuous,
-            State("a", BeaconHealth.Healthy),
-            State("b", BeaconHealth.Pending)
-        );
+        var healthy = State("a", BeaconHealth.Healthy);
+        var pending = State("b", BeaconHealth.Pending);
+        var status = CreateStatus(BeaconMode.Continuous, healthy, pending);
+        var context = new HealthCheckContext();
 
-        var result = await new BeaconHealthCheck(status.Object).CheckHealthAsync(
-            new HealthCheckContext()
-        );
+        var result = await new BeaconHealthCheck(status.Object).CheckHealthAsync(context);
 
         Assert.Equal(HealthStatus.Healthy, result.Status);
         Assert.Equal("Pending", result.Data["b"]);
@@ -43,15 +39,12 @@ public class BeaconHealthCheckTests : UnitTestBase
     [Fact]
     public async Task CheckHealthAsync_WhenABeaconIsUnavailable_IsDegradedNotUnhealthy()
     {
-        var status = CreateStatus(
-            BeaconMode.Continuous,
-            State("a", BeaconHealth.Healthy),
-            State("b", BeaconHealth.Unavailable)
-        );
+        var healthy = State("a", BeaconHealth.Healthy);
+        var unavailable = State("b", BeaconHealth.Unavailable);
+        var status = CreateStatus(BeaconMode.Continuous, healthy, unavailable);
+        var context = new HealthCheckContext();
 
-        var result = await new BeaconHealthCheck(status.Object).CheckHealthAsync(
-            new HealthCheckContext()
-        );
+        var result = await new BeaconHealthCheck(status.Object).CheckHealthAsync(context);
 
         Assert.Equal(HealthStatus.Degraded, result.Status);
         Assert.Equal("1 of 2 beacon(s) unavailable.", result.Description);

@@ -16,8 +16,11 @@ internal sealed class StopFailingHostedService : IHostedService, IDisposable
 
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task StopAsync(CancellationToken cancellationToken) =>
-        Task.FromException(new InvalidOperationException(Message));
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        var exception = new InvalidOperationException(Message);
+        return Task.FromException(exception);
+    }
 
     public void Dispose() => Disposed = true;
 }
