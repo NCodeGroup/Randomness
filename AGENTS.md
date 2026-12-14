@@ -146,9 +146,12 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   assembly build an unverified instance, and `csharp.instructions.md` asks for one only where it can express the type.
 - All four packages are trimmable and AOT compatible, and stay so: library code uses no reflection, dynamic code or
   `Type.GetType` the trimmer cannot see, a trim or AOT warning is fixed in the code and never suppressed, one that
-  cannot be fixed is annotated with `RequiresUnreferencedCode` or `RequiresDynamicCode` and its reason, each package
-  binds its configuration with the source generator (`EnableConfigurationBindingGenerator`), and a new public member
-  with a run-time path of its own gets a line in `tests/NCode.Randomness.AotSmoke/Program.cs`
+  cannot be fixed is annotated with `RequiresUnreferencedCode` or `RequiresDynamicCode` and its reason, and each
+  package binds its configuration with the source generator (`EnableConfigurationBindingGenerator`). Every new public
+  method, constructor, operator, and property or indexer with a body of its own gets a line in
+  `tests/NCode.Randomness.AotSmoke/Program.cs` that runs it and checks its result, whatever it does, pure arithmetic
+  such as `DrandRounds.RoundAt` included. A member that only holds a value gets none: a constant, an enum member, a
+  field, an auto-property, and the members a record's positional parameters declare
   ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 - The template's rule against nesting a call inside another call's arguments (`csharp.instructions.md`) covers every
   form an argument takes: a call, a `new X(...)` or `new X { ... }`, an operand inside one such as
