@@ -59,6 +59,80 @@ public class DrandBeaconOptionsValidatorTests
     }
 
     [Fact]
+    public void Validate_WithSafeMirrors_Succeeds()
+    {
+        var options = new DrandBeaconOptions
+        {
+            Mirrors = [new Uri("https://relay.example/drand/"), new Uri("https://api2.drand.sh/")],
+        };
+
+        var result = new DrandBeaconOptionsValidator().Validate(null, options);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Validate_WithNoMirrors_Succeeds()
+    {
+        var options = new DrandBeaconOptions { Mirrors = [] };
+
+        var result = new DrandBeaconOptionsValidator().Validate(null, options);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData("http://api2.drand.sh/")]
+    [InlineData("https://api2.drand.sh/v2")]
+    [InlineData("https://api2.drand.sh/?x=1")]
+    [InlineData("https://api2.drand.sh/#x")]
+    [InlineData("https://user:secret@api2.drand.sh/")]
+    public void Validate_WithUnsafeMirror_FailsNamingItsIndex(string address)
+    {
+        var options = new DrandBeaconOptions
+        {
+            Mirrors = [new Uri("https://api3.drand.sh/"), new Uri(address)],
+        };
+
+        var result = new DrandBeaconOptionsValidator().Validate(null, options);
+
+        var failure = Assert.Single(result.Failures ?? []);
+
+        Assert.Equal(
+            "RandomnessBeacons:Drand:Mirrors:1 must be an absolute https URL ending in '/', with no user info, query or fragment.",
+            failure
+        );
+    }
+
+    [Fact]
+    public void Validate_WithRelativeMirror_FailsNamingItsIndex()
+    {
+        var options = new DrandBeaconOptions { Mirrors = [new Uri("beacon/", UriKind.Relative)] };
+
+        var result = new DrandBeaconOptionsValidator().Validate(null, options);
+
+        Assert.Contains(
+            "RandomnessBeacons:Drand:Mirrors:0",
+            result.FailureMessage,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public void Validate_WithNullMirror_FailsNamingItsIndex()
+    {
+        var options = new DrandBeaconOptions { Mirrors = [null!] };
+
+        var result = new DrandBeaconOptionsValidator().Validate(null, options);
+
+        Assert.Contains(
+            "RandomnessBeacons:Drand:Mirrors:0",
+            result.FailureMessage,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
     public void Validate_WithTinyResponseLimit_Fails()
     {
         var options = new DrandBeaconOptions { MaxResponseBytes = 1023 };
