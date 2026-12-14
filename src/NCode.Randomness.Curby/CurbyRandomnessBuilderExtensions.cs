@@ -203,8 +203,9 @@ public static class CurbyRandomnessBuilderExtensions
         }
     }
 
-    // Copied on purpose into NistRandomnessBuilderExtensions in NCode.Randomness.Nist and
-    // DrandRandomnessBuilderExtensions in NCode.Randomness.Drand: a fix to one copy belongs in the others.
+    // Copied on purpose into NistRandomnessBuilderExtensions in NCode.Randomness.Nist: a fix to one copy belongs in
+    // the other. DrandRandomnessBuilderExtensions in NCode.Randomness.Drand fails over between relays instead, as its
+    // ADR-1021 decides.
     private static void ConfigureResilience(HttpStandardResilienceOptions options)
     {
         options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);
