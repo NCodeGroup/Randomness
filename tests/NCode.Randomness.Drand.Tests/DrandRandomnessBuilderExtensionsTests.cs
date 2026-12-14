@@ -168,7 +168,8 @@ public class DrandRandomnessBuilderExtensionsTests
     [Fact]
     public async Task AddDrandBeacon_WithAnEmptyJsonMirrorsList_BindsNoMirrors()
     {
-        using var json = new MemoryStream("""{ "Mirrors": [] }"""u8.ToArray());
+        var bytes = """{ "Mirrors": [] }"""u8.ToArray();
+        using var json = new MemoryStream(bytes);
         var configuration = new ConfigurationBuilder().AddJsonStream(json).Build();
         var services = new ServiceCollection();
         services.AddRandomness().AddDrandBeacon(configuration);

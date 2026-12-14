@@ -53,7 +53,10 @@ public class DrandLiveTests
             var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
 
             var age = DateTimeOffset.UtcNow - pulse.Timestamp;
-            Assert.InRange(age, TimeSpan.FromMinutes(-2), TimeSpan.FromMinutes(5));
+            var earliest = TimeSpan.FromMinutes(-2);
+            var latest = TimeSpan.FromMinutes(5);
+
+            Assert.InRange(age, earliest, latest);
         }
     }
 
