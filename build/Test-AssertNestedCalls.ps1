@@ -9,13 +9,14 @@
     Each case builds a Git repository whose one commit holds src/Sample.cs, which nests no call, and a .gitignore that
     ignores *.g.cs, then changes that file, deletes it or adds one, and runs the check. A file with no nested call
     passes; a call, a new X(...), an object initializer, a target-typed new(...), an operand and an interpolation hole
-    in an argument each fail; a lambda's body, nameof(...) and a field's initializer pass; a nested call in a committed
-    file fails as one in a changed file does, and so does one in a file whose name has a space; a file Git does not
-    track is checked, and a file Git ignores and a tracked file deleted from the working tree are left alone; and a
-    file that does not parse, a file name git quotes, a git ls-files that fails, a folder that is not a repository and
-    one that does not exist each fail. A case puts the name git quotes in the index alone, since no Windows file system
-    can hold it, and makes git ls-files fail with an index git can't read. Each case checks the exit code and every
-    line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
+    in an argument each fail; a lambda's body, an anonymous method's body, a query expression, nameof(...), a field's
+    initializer and a constructor's base(...) arguments pass; a nested call in a committed file fails as one in a
+    changed file does, and so does one in a file whose name has a space; a file Git does not track is checked, and a
+    file Git ignores and a tracked file deleted from the working tree are left alone; and a file that does not parse, a
+    file name git quotes, a git ls-files that fails, a folder that is not a repository and one that does not exist each
+    fail. A case puts the name git quotes in the index alone, since no Windows file system can hold it, and makes git
+    ls-files fail with an index git can't read. Each case checks the exit code and every line the check prints. Exits 1
+    on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-NestedCalls.ps1'
@@ -140,6 +141,12 @@ Invoke-Case 'a lambda''s body is left alone' @case
 $case = Add-Line 'Use(nameof(Build));'
 Invoke-Case 'nameof is no call' @case
 Invoke-Case 'a field''s initializer is left alone' -Find 'Field = 1;' -Replace 'Field = Use(Build(1));'
+$case = Add-Line 'Use(delegate { Build(Make(2)); });'
+Invoke-Case 'an anonymous method''s body is left alone' @case
+$case = Add-Line 'Use(from part in parts select Build(Make(part)));'
+Invoke-Case 'a query expression is left alone' @case
+Invoke-Case 'a constructor''s base(...) arguments are left alone' -Find 'Field = 1;' `
+    -Replace "Field = 1;`n`n    public Sample() : base(Build(1)) { }"
 $case = Add-Line 'Use(Build(2));'
 Invoke-Case 'a committed file is checked' @case -Commit -Problems "Nested calls: src/Sample.cs:10: the argument Build(2) $hint"
 Invoke-Case 'a file whose name has a space is checked' @case -Commit -SampleName 'Sample copy.cs' `
