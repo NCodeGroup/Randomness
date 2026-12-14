@@ -97,16 +97,19 @@ public class KeccakTests
 
         Keccak.Sha3_512(input, digest);
 
-        Assert.Equal(expected, Convert.ToHexStringLower(digest));
+        var hex = Convert.ToHexStringLower(digest);
+        Assert.Equal(expected, hex);
     }
 
     [Theory]
     [MemberData(nameof(Vectors))]
     public void HashData512_WithInput_MatchesTheReferenceDigest(int length, string expected)
     {
-        var digest = Sha3.HashData512(Input(length));
+        var input = Input(length);
+        var digest = Sha3.HashData512(input);
 
-        Assert.Equal(expected, Convert.ToHexStringLower(digest));
+        var hex = Convert.ToHexStringLower(digest);
+        Assert.Equal(expected, hex);
     }
 
     [Sha3PlatformFact]
@@ -119,7 +122,8 @@ public class KeccakTests
 
             Keccak.Sha3_512(input, digest);
 
-            Assert.Equal(SHA3_512.HashData(input), digest);
+            var expected = SHA3_512.HashData(input);
+            Assert.Equal(expected, digest);
         }
     }
 

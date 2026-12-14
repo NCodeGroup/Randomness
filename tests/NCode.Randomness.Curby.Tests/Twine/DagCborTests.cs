@@ -24,7 +24,10 @@ public class DagCborTests
     [InlineData(long.MinValue, "3b7fffffffffffffff")]
     public void Encode_WithInteger_UsesTheShortestHead(long value, string expected)
     {
-        Assert.Equal(expected, Convert.ToHexStringLower(DagCbor.Encode(Ipld.Integer(value))));
+        var node = Ipld.Integer(value);
+        var encoded = DagCbor.Encode(node);
+        var hex = Convert.ToHexStringLower(encoded);
+        Assert.Equal(expected, hex);
     }
 
     [Theory]
@@ -55,49 +58,57 @@ public class DagCborTests
     [Fact]
     public void Encode_WithMap_SortsKeysByLengthThenBytes()
     {
-        var map = Ipld.Map(
-            ("bb", Ipld.Integer(1)),
-            ("a", Ipld.Integer(2)),
-            ("ab", Ipld.Integer(3))
-        );
+        var one = Ipld.Integer(1);
+        var two = Ipld.Integer(2);
+        var three = Ipld.Integer(3);
+        var map = Ipld.Map(("bb", one), ("a", two), ("ab", three));
 
         var bytes = DagCbor.Encode(map);
 
         // {"a": 2, "ab": 3, "bb": 1}
-        Assert.Equal("a3616102626162036262620" + "1", Convert.ToHexStringLower(bytes));
+        var hex = Convert.ToHexStringLower(bytes);
+        Assert.Equal("a3616102626162036262620" + "1", hex);
     }
 
     [Fact]
     public void Encode_WithScalars_UsesTheirSimpleValues()
     {
-        var list = Ipld.List(
-            Ipld.Text("é"),
-            Ipld.Bytes([1]),
-            new IpldBoolean(true),
-            new IpldBoolean(false),
-            IpldNull.Instance
-        );
+        var textNode = Ipld.Text("é");
+        var bytesNode = Ipld.Bytes([1]);
+        var trueNode = new IpldBoolean(true);
+        var falseNode = new IpldBoolean(false);
+        var list = Ipld.List(textNode, bytesNode, trueNode, falseNode, IpldNull.Instance);
 
-        Assert.Equal("8562c3a94101f5f4f6", Convert.ToHexStringLower(DagCbor.Encode(list)));
+        var encoded = DagCbor.Encode(list);
+
+        var hex = Convert.ToHexStringLower(encoded);
+        Assert.Equal("8562c3a94101f5f4f6", hex);
     }
 
     [Fact]
     public void Encode_WithLink_WritesTagFortyTwoOverTheCidWithAZeroPrefix()
     {
         var cid = Cid.Parse(CurbyFixtures.ChainId);
+        var link = Ipld.Link(cid);
 
-        var bytes = DagCbor.Encode(Ipld.Link(cid));
+        var bytes = DagCbor.Encode(link);
 
-        Assert.Equal("d82a5845000171", Convert.ToHexStringLower(bytes[..7]));
-        Assert.Equal(cid.Bytes.ToArray(), bytes[5..]);
+        var head = Convert.ToHexStringLower(bytes[..7]);
+        var cidBytes = cid.Bytes.ToArray();
+        Assert.Equal("d82a5845000171", head);
+        Assert.Equal(cidBytes, bytes[5..]);
     }
 
     [Fact]
     public void Encode_WithLongText_UsesALongerHead()
     {
-        var bytes = DagCbor.Encode(Ipld.Text(new string('a', 300)));
+        var longText = new string('a', 300);
+        var node = Ipld.Text(longText);
 
-        Assert.Equal("79012c", Convert.ToHexStringLower(bytes[..3]));
+        var bytes = DagCbor.Encode(node);
+
+        var head = Convert.ToHexStringLower(bytes[..3]);
+        Assert.Equal("79012c", head);
     }
 
     #endregion
