@@ -12,3 +12,5 @@ NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomne
 static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder) -> NCode.Randomness.IRandomnessBuilder!
 static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!
 static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder, System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!
+static NCode.Randomness.Drand.DrandRounds.RoundAt(string! chainHash, System.DateTimeOffset time) -> long
+static NCode.Randomness.Drand.DrandRounds.TimeOf(string! chainHash, long round) -> System.DateTimeOffset

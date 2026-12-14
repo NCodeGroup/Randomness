@@ -78,4 +78,81 @@ public class DrandRoundsTests
     }
 
     #endregion
+
+    #region Chain Hash Tests
+
+    [Fact]
+    public void RoundAt_WithDefaultChainHash_ReturnsTheDefaultChainsRound()
+    {
+        var time = DrandFixtures.DefaultLatestTimestamp.AddSeconds(29);
+
+        var actual = DrandRounds.RoundAt(DrandDefaultChain.ChainHash, time);
+
+        Assert.Equal(DrandFixtures.DefaultLatestRound, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithQuicknetHash_ReturnsTheQuicknetRound()
+    {
+        var actual = DrandRounds.RoundAt(DrandDefaults.ChainHash, DrandFixtures.LatestTimestamp);
+
+        Assert.Equal(DrandFixtures.LatestRound, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithTimeBeforeTheDefaultChainsGenesis_Throws()
+    {
+        var time = new DateTimeOffset(2020, 7, 22, 15, 17, 29, TimeSpan.Zero);
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            DrandRounds.RoundAt(DrandDefaultChain.ChainHash, time)
+        );
+
+        Assert.Equal("time", exception.ParamName);
+    }
+
+    [Fact]
+    public void TimeOf_WithDefaultChainHash_ReturnsTheDefaultChainsTime()
+    {
+        var actual = DrandRounds.TimeOf(
+            DrandDefaultChain.ChainHash,
+            DrandFixtures.DefaultLatestRound
+        );
+
+        Assert.Equal(DrandFixtures.DefaultLatestTimestamp, actual);
+    }
+
+    [Fact]
+    public void TimeOf_WithDefaultChainsFirstRound_ReturnsItsGenesis()
+    {
+        var expected = new DateTimeOffset(2020, 7, 22, 15, 17, 30, TimeSpan.Zero);
+
+        var actual = DrandRounds.TimeOf(DrandDefaultChain.ChainHash, 1);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithUnknownChainHash_Throws()
+    {
+        var hash = new string('0', 64);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            DrandRounds.RoundAt(hash, DrandFixtures.LatestTimestamp)
+        );
+
+        Assert.Equal("chainHash", exception.ParamName);
+    }
+
+    [Fact]
+    public void TimeOf_WithUnknownChainHash_Throws()
+    {
+        var hash = new string('0', 64);
+
+        var exception = Assert.Throws<ArgumentException>(() => DrandRounds.TimeOf(hash, 1));
+
+        Assert.Equal("chainHash", exception.ParamName);
+    }
+
+    #endregion
 }
