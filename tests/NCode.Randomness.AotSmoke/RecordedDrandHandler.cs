@@ -16,7 +16,8 @@ internal sealed class RecordedDrandHandler : HttpMessageHandler
         CancellationToken cancellationToken
     )
     {
-        var content = new ByteArrayContent(RecordedDocuments.Drand("public-34271222.json"));
+        var round = RecordedDocuments.Drand("public-34271222.json");
+        var content = new ByteArrayContent(round);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
         return Task.FromResult(response);
