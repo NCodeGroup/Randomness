@@ -72,7 +72,7 @@ flowchart LR
 - An adapter returns only verified pulses, against a trust anchor it pins.
 - Every package is trim and native AOT compatible: no reflection the trimmer cannot see, configuration bound by the
   source generator, and a smoke application published with `PublishAot` proves it in CI
-  ([ADR-1020](decisions/1020-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+  ([ADR-1023](decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 - The sampling algorithms are a published contract: a change that alters the bytes they read is a new draw algorithm
   ([ADR-1004](decisions/1004-reproducible-draws-are-a-versioned-specified-algorithm-and-never-a-secure-random.md)).
 - Decisions the design rests on are recorded in [decisions/](decisions/README.md).

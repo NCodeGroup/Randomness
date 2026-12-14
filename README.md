@@ -281,7 +281,7 @@ no trim or AOT warning and binds its configuration section with the configuratio
 application that publishes with trimming or `PublishAot` can use them. A smoke application,
 `tests/NCode.Randomness.AotSmoke`, runs every package under `PublishAot`; `./build/Test-Aot.ps1` publishes and runs
 it, and CI runs that script
-([ADR-1020](docs/decisions/1020-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 [Publish with trimming or native AOT](https://randomness.ncode.io/guides/publish-with-native-aot/) shows what to set in
 your application.
 

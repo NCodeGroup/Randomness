@@ -4,7 +4,7 @@
     <IsTrimmable>true</IsTrimmable>
     <IsAotCompatible>true</IsAotCompatible>
     <!-- Binds each options class at compile time, so the registrations that take an IConfiguration use no
-         reflection (ADR-1020). -->
+         reflection (ADR-1023). -->
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
     <Description>The CURBy (CU Randomness Beacon, University of Colorado Boulder) adapter for NCode.Randomness: fetches pulses of the CURBy-RNG Twine chain and rounds of the CURBy-Q chain, or takes their saved documents offline, and verifies their content identifiers, RS256 signatures and precommitments against pinned chains before any byte is used.</Description>
     <PackageTags>random randomness-beacon curby twine quantum bell-test cryptography</PackageTags>

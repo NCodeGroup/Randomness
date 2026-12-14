@@ -10,7 +10,7 @@
     Publishes tests/NCode.Randomness.AotSmoke with PublishAot into artifacts/aot, in Release. Warnings are errors, so
     each trim, AOT or single-file warning for the application or the four packages fails the publish. It then runs the
     published executable, which exits 1 when one result is wrong. Needs the platform's native toolchain: the C++ build
-    tools on Windows, clang and zlib1g-dev on Linux. CI's aot job runs it; ADR-1020 records why build/gate.ps1 does not.
+    tools on Windows, clang and zlib1g-dev on Linux. CI's aot job runs it; ADR-1023 records why build/gate.ps1 does not.
 
     Prints "Test-Aot: PASSED" and exits 0 when the publish and the run succeed, else names the failed stage and exits 1.
 .EXAMPLE

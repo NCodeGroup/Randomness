@@ -100,7 +100,7 @@ jobs:
         run: ./.template/Test-ReproducibleBuild.ps1
 
   # Publishes the smoke application with native AOT and runs it, so a trim or AOT warning in any package fails the
-  # build (ADR-1020). It holds no permission beyond the workflow's contents: read.
+  # build (ADR-1023). It holds no permission beyond the workflow's contents: read.
   aot:
     name: Native AOT
     runs-on: ubuntu-latest

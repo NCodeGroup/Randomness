@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The smoke application (ADR-1020): build/Test-Aot.ps1 publishes it with PublishAot and runs it. It is neither a
+  <!-- The smoke application (ADR-1023): build/Test-Aot.ps1 publishes it with PublishAot and runs it. It is neither a
        package nor a test project. Recorded.props compiles the recorded-document helpers and copies the adapters'
        recorded documents beside the executable, as the README and site sample projects do. -->
   <PropertyGroup>

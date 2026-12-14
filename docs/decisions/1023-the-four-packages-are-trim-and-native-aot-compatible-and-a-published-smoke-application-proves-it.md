@@ -1,4 +1,4 @@
-# 1020. The four packages are trim and native AOT compatible, and a published smoke application proves it
+# 1023. The four packages are trim and native AOT compatible, and a published smoke application proves it
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
