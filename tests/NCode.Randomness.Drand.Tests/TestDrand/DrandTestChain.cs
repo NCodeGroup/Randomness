@@ -62,9 +62,11 @@ internal static class DrandTestChain
     {
         var signature = Sign(round);
         var randomness = SHA256.HashData(signature);
+        var randomnessHex = Convert.ToHexStringLower(randomness);
+        var signatureHex = Convert.ToHexStringLower(signature);
         return string.Create(
             CultureInfo.InvariantCulture,
-            $$"""{"round":{{round}},"randomness":"{{Convert.ToHexStringLower(randomness)}}","signature":"{{Convert.ToHexStringLower(signature)}}"}"""
+            $$"""{"round":{{round}},"randomness":"{{randomnessHex}}","signature":"{{signatureHex}}"}"""
         );
     }
 
@@ -81,11 +83,12 @@ internal static class DrandTestChain
     {
         var signature = SignChained(round, previousSignature);
         var randomness = SHA256.HashData(signature);
+        var randomnessHex = Convert.ToHexStringLower(randomness);
         var hex = Convert.ToHexStringLower(signature);
         var previousHex = Convert.ToHexStringLower(previousSignature);
         return string.Create(
             CultureInfo.InvariantCulture,
-            $$"""{"round":{{round}},"randomness":"{{Convert.ToHexStringLower(randomness)}}","signature":"{{hex}}","previous_signature":"{{previousHex}}"}"""
+            $$"""{"round":{{round}},"randomness":"{{randomnessHex}}","signature":"{{hex}}","previous_signature":"{{previousHex}}"}"""
         );
     }
 }

@@ -84,10 +84,10 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithWrongRandomness_Throws()
     {
+        var randomness = new string('0', 64);
+        var signature = SignatureOf(FirstFixtureRound);
         var json = Parse(
-            $$"""{"round":1000,"randomness":"{{new string('0', 64)}}","signature":"{{SignatureOf(
-                FirstFixtureRound
-            )}}"}"""
+            $$"""{"round":1000,"randomness":"{{randomness}}","signature":"{{signature}}"}"""
         );
 
         var exception = Assert.Throws<DrandFormatException>(() =>
@@ -100,9 +100,8 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithNonStringRandomness_Throws()
     {
-        var json = Parse(
-            $$"""{"round":1000,"randomness":5,"signature":"{{SignatureOf(FirstFixtureRound)}}"}"""
-        );
+        var signature = SignatureOf(FirstFixtureRound);
+        var json = Parse($$"""{"round":1000,"randomness":5,"signature":"{{signature}}"}""");
 
         var exception = Assert.Throws<DrandFormatException>(() =>
             DrandRound.Verify(json, DrandChain.Quicknet)
@@ -235,7 +234,8 @@ public class DrandRoundTests
     [Fact]
     public void Verify_WithoutRound_Throws()
     {
-        var json = Parse($$"""{"signature":"{{SignatureOf(FirstFixtureRound)}}"}""");
+        var signature = SignatureOf(FirstFixtureRound);
+        var json = Parse($$"""{"signature":"{{signature}}"}""");
 
         var exception = Assert.Throws<DrandFormatException>(() =>
             DrandRound.Verify(json, DrandChain.Quicknet)
