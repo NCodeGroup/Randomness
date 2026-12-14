@@ -100,7 +100,8 @@ try {
         if ($line.StartsWith('diff --git ')) { $inHeader = $true; $path = $null; continue }
         if ($inHeader -and $line.StartsWith('+++ ')) {
             if (-not $line.StartsWith('+++ b/')) { Stop-Check "git diff names a file it quotes, $($line.Substring(4)): rename it" }
-            $path = $line.Substring(6)
+            # Git ends the name of a file whose name has a space with a tab, so the name stays unambiguous.
+            $path = $line.Substring(6).TrimEnd([char]9)
             $changed[$path] = [Collections.Generic.HashSet[int]]::new()
             continue
         }
@@ -113,7 +114,10 @@ try {
     }
     $untracked = @(git -c core.quotePath=false ls-files --others --exclude-standard -- '*.cs')
     if ($LASTEXITCODE) { Stop-Check 'git ls-files failed' }
-    foreach ($file in $untracked) { $changed[$file] = $null }
+    foreach ($file in $untracked) {
+        if ($file.StartsWith('"')) { Stop-Check "git ls-files names a file it quotes, ${file}: rename it" }
+        $changed[$file] = $null
+    }
 
     $options = [Microsoft.CodeAnalysis.CSharp.CSharpParseOptions]::new([Microsoft.CodeAnalysis.CSharp.LanguageVersion]::Preview)
     [string[]]$files = @($changed.Keys)

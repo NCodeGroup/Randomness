@@ -41,7 +41,8 @@ function Invoke-Git([string]$Root) {
     if ($LASTEXITCODE) { throw "git $($args -join ' ') failed" }
 }
 
-# $Find and $Replace change src/Sample.cs after the base commit; $File and $Text add a file Git does not track;
+# $Find and $Replace change src/<SampleName> after the base commit, src/Sample.cs unless -SampleName names another
+# file; $File and $Text add a file Git does not track;
 # -Commit commits the change. -NoBase runs the check without -Base, and -NoRepository runs it on a plain folder. In
 # $Problems, <root> stands for the fixture's folder.
 function Invoke-Case {
@@ -49,6 +50,7 @@ function Invoke-Case {
         [string]$Name,
         [string]$Find = '',
         [string]$Replace = '',
+        [string]$SampleName = 'Sample.cs',
         [string]$File = '',
         [string]$Text = '',
         [string[]]$Problems = @(),
@@ -59,7 +61,7 @@ function Invoke-Case {
     $root = Join-Path ([IO.Path]::GetTempPath()) "nested-calls-test-$([guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path (Join-Path $root 'src') -Force | Out-Null
     try {
-        $path = Join-Path $root 'src/Sample.cs'
+        $path = Join-Path $root "src/$SampleName"
         [IO.File]::WriteAllText($path, $sample, $utf8)
         if (-not $NoRepository) {
             Invoke-Git $root init -q
@@ -126,6 +128,8 @@ Invoke-Case 'nameof is no call' @case
 Invoke-Case 'a field''s initializer is left alone' -Find 'Field = 1;' -Replace 'Field = Use(Build(1));'
 $case = Add-Line 'Use(Build(2));'
 Invoke-Case 'a committed change fails' @case -Commit -Problems "Nested calls: src/Sample.cs:10: the argument Build(2) $hint"
+Invoke-Case 'a changed file whose name has a space is checked' @case -SampleName 'Sample copy.cs' `
+    -Problems "Nested calls: src/Sample copy.cs:10: the argument Build(2) $hint"
 $added = "namespace Fixture;`n`ninternal static class Added`n{`n    public static void Run() => Use(Build(3));`n}`n"
 Invoke-Case 'a file Git does not track is checked whole' -File 'src/Added.cs' -Text $added `
     -Problems "Nested calls: src/Added.cs:5: the argument Build(3) $hint"
