@@ -2422,6 +2422,51 @@
       "api": [
         "NCode.Randomness.Drand.DrandRoundVerifier.Verify(System.ReadOnlySpan<byte> round) -> NCode.Randomness.BeaconPulse!"
       ]
+    },
+    {
+      "id": "drandrounds",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandRounds",
+      "member": null,
+      "signatures": [
+        "public static class DrandRounds"
+      ],
+      "summary": "The schedule of the drand quicknet chain's rounds: round 1 is due at `DrandDefaults.GenesisTime`, and each later round `DrandDefaults.Period` seconds after the one before. Fetch a round found by its time as any round by number, such as with `IVerifiableRandomFactory.CreateAsync(\"drand\", DrandRounds.RoundAt(time), context, cancellationToken)`.",
+      "page": "/guides/run-a-public-draw/",
+      "api": [
+        "NCode.Randomness.Drand.DrandRounds"
+      ]
+    },
+    {
+      "id": "drandrounds-roundat",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandRounds",
+      "member": "RoundAt",
+      "signatures": [
+        "public static long RoundAt(DateTimeOffset time)"
+      ],
+      "summary": "The quicknet round due at `time`: the last round whose time is at or before it, whatever the time's offset. A time in the future gives the round that will be due then, which a fetch reports as `PulseNotFound` until drand publishes it. It throws `ArgumentOutOfRangeException` for a time before genesis, when no round was due.",
+      "page": "/guides/run-a-public-draw/",
+      "api": [
+        "static NCode.Randomness.Drand.DrandRounds.RoundAt(System.DateTimeOffset time) -> long"
+      ]
+    },
+    {
+      "id": "drandrounds-timeof",
+      "group": "drand",
+      "package": "NCode.Randomness.Drand",
+      "type": "DrandRounds",
+      "member": "TimeOf",
+      "signatures": [
+        "public static DateTimeOffset TimeOf(long round)"
+      ],
+      "summary": "The time a quicknet round is due, which is its pulse's `Timestamp`: the genesis time plus the period for each round before it. It throws `ArgumentOutOfRangeException` for a round below 1, or past the last round whose time `DateTimeOffset` can hold.",
+      "page": "/guides/run-a-public-draw/",
+      "api": [
+        "static NCode.Randomness.Drand.DrandRounds.TimeOf(long round) -> System.DateTimeOffset"
+      ]
     }
   ]
 }

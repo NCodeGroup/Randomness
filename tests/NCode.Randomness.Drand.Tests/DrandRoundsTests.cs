@@ -1,0 +1,81 @@
+// Copyright © NCode Group
+// SPDX-License-Identifier: Apache-2.0
+
+using NCode.Randomness.Drand.Tests.Fixtures;
+
+namespace NCode.Randomness.Drand.Tests;
+
+public class DrandRoundsTests
+{
+    #region RoundAt Tests
+
+    [Fact]
+    public void RoundAt_WithTimeOfRound_ReturnsThatRound()
+    {
+        var actual = DrandRounds.RoundAt(DrandFixtures.LatestTimestamp);
+
+        Assert.Equal(DrandFixtures.LatestRound, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithTimeBetweenRounds_ReturnsEarlierRound()
+    {
+        var time = DrandFixtures.LatestTimestamp.AddSeconds(1);
+
+        var actual = DrandRounds.RoundAt(time);
+
+        Assert.Equal(DrandFixtures.LatestRound, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithTimeBeforeGenesis_Throws()
+    {
+        var time = new DateTimeOffset(2023, 8, 23, 15, 9, 26, TimeSpan.Zero);
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => DrandRounds.RoundAt(time));
+
+        Assert.Equal("time", exception.ParamName);
+    }
+
+    [Fact]
+    public void RoundAt_WithFutureTime_ReturnsRoundDueThen()
+    {
+        var time = new DateTimeOffset(2100, 1, 1, 0, 0, 1, TimeSpan.Zero);
+
+        var actual = DrandRounds.RoundAt(time);
+
+        Assert.Equal(803_213_812L, actual);
+    }
+
+    #endregion
+
+    #region TimeOf Tests
+
+    [Fact]
+    public void TimeOf_WithLatestRound_ReturnsLatestTimestamp()
+    {
+        var actual = DrandRounds.TimeOf(DrandFixtures.LatestRound);
+
+        Assert.Equal(DrandFixtures.LatestTimestamp, actual);
+    }
+
+    [Fact]
+    public void TimeOf_WithFutureRound_ReturnsItsTime()
+    {
+        var expected = new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var actual = DrandRounds.TimeOf(803_213_812L);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void TimeOf_WithZero_Throws()
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => DrandRounds.TimeOf(0));
+
+        Assert.Equal("round", exception.ParamName);
+    }
+
+    #endregion
+}

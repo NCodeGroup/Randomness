@@ -22,6 +22,15 @@ Each beacon numbers its rounds and identifies a pulse its own way:
 | `nist` | the pulse index, a pulse a minute | the pulse's output in uppercase hex |
 | `drand` | a round every 3 seconds | the round's signature in lowercase hex |
 
+## Commit to a drand round by its time
+
+drand's rounds are due on a fixed schedule, round 1 at its genesis and each later round 3 seconds after the one before, so a draw can commit to a time instead of a round number. `DrandRounds.RoundAt` gives the round due at a time, the last one due at or before it, and `DrandRounds.TimeOf` the time a round is due, which is its pulse's `Timestamp`. Once the time has passed, fetch the round as any other:
+
+```cs snippet=SiteRunAPublicDrawDrandRound
+```
+
+A time before drand's genesis throws `ArgumentOutOfRangeException`, since no round was due then. A round whose time hasn't come yet is fetched like any other, and until drand publishes it the fetch throws a `BeaconException` with `PulseNotFound`.
+
 ## Draw
 
 Once the round is published, `IVerifiableRandomFactory` fetches it from the beacon, which verifies it, and derives the stream of values from the pulse and the context.
@@ -55,6 +64,10 @@ If the beacon never publishes the committed round, the procedure you committed t
   - *You write* a draw for whichever recent round gives the entrant you want.
   - *What happens:* the draw is no longer a commitment, because the choice of round decides the winner and nobody can tell.
   - *Write instead:* publish the beacon, a future round and the context first, and draw only from that round.
+- **Fetching the drand round due right now.**
+  - *You write* `draws.CreateAsync("drand", DrandRounds.RoundAt(DateTimeOffset.UtcNow), context, cancellationToken)`.
+  - *What happens:* a round is due a moment before every relay serves it, so the fetch can throw a `BeaconException` with `PulseNotFound`.
+  - *Write instead:* commit to a time ahead, fetch its round once that time has passed, and try again on `PulseNotFound`.
 - **Using a draw for a secret.**
   - *You write* a key, token or password derived from `draw.GetBytes(32)`.
   - *What happens:* everyone who reads the pulse can derive the same bytes, so the secret is public. [Reproducible draws are a versioned, specified algorithm and never a secure random](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1004-reproducible-draws-are-a-versioned-specified-algorithm-and-never-a-secure-random.md) records why.

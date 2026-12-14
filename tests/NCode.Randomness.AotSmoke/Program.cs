@@ -176,6 +176,14 @@ if (
     return 1;
 }
 
+var drandAfterDue = drandPulse.Timestamp.AddSeconds(1);
+var drandRoundAt = DrandRounds.RoundAt(drandAfterDue);
+if (drandRoundAt != drandRoundNumber || DrandRounds.TimeOf(drandRoundAt) != drandPulse.Timestamp)
+{
+    Console.Error.WriteLine("Drand rounds: the round due at a time is wrong.");
+    return 1;
+}
+
 var drandBeacon = provider
     .GetServices<IRandomnessBeacon>()
     .Single(beacon => beacon.Name == DrandDefaults.BeaconName);
