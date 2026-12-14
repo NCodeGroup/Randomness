@@ -68,7 +68,11 @@ internal sealed class DrandBeacon(DrandApi api, DrandChain chain) : IRandomnessB
     {
         try
         {
-            var document = await Api.GetAsync($"{Chain.Hash}/public/{selector}", cancellationToken)
+            var document = await Api.GetAsync(
+                    Api.Relays[0],
+                    $"{Chain.Hash}/public/{selector}",
+                    cancellationToken
+                )
                 .ConfigureAwait(false);
             if (document is null)
             {
