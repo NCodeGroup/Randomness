@@ -146,6 +146,58 @@ public class DrandRandomnessBuilderExtensionsTests
     }
 
     [Fact]
+    public async Task AddDrandBeacon_WithConfiguredMirrors_BindsThemInOrder()
+    {
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create("Mirrors:0", (string?)"https://relay-1.example/"),
+            KeyValuePair.Create("Mirrors:1", (string?)"https://relay-2.example/"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.NotNull(options.Mirrors);
+        var mirrors = options.Mirrors.Select(static mirror => mirror.OriginalString);
+        Assert.Equal(["https://relay-1.example/", "https://relay-2.example/"], mirrors);
+    }
+
+    [Fact]
+    public async Task AddDrandBeacon_WithAnEmptyJsonMirrorsList_BindsNoMirrors()
+    {
+        using var json = new MemoryStream("""{ "Mirrors": [] }"""u8.ToArray());
+        var configuration = new ConfigurationBuilder().AddJsonStream(json).Build();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.NotNull(options.Mirrors);
+        Assert.Empty(options.Mirrors);
+    }
+
+    [Fact]
+    public async Task AddDrandBeacon_WithoutMirrors_LeavesThemNull()
+    {
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create("BaseAddress", (string?)"https://relay-1.example/"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon(configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.Null(options.Mirrors);
+    }
+
+    [Fact]
     public async Task AddDrandBeacon_WithOneConfiguration_BindsBothSectionsStrictly()
     {
         KeyValuePair<string, string?>[] entries =
@@ -182,6 +234,26 @@ public class DrandRandomnessBuilderExtensionsTests
 
         Assert.Contains(
             "RandomnessBeacons:Drand:BaseAddress",
+            exception.Message,
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
+    public async Task AddDrandBeacon_WithAnUnsafeMirror_FailsTheHostAtStart()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder
+            .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
+            .AddDrandBeacon(options => options.Mirrors = [new Uri("http://api2.drand.sh/")]);
+        using var host = builder.Build();
+
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(() =>
+            host.StartAsync()
+        );
+
+        Assert.Contains(
+            "RandomnessBeacons:Drand:Mirrors:0",
             exception.Message,
             StringComparison.Ordinal
         );
