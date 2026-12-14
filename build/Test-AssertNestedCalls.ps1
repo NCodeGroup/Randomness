@@ -12,7 +12,9 @@
     in an argument each fail; a lambda's body, nameof(...) and a field's initializer pass; a nested call in a committed
     file fails as one in a changed file does, and so does one in a file whose name has a space; a file Git does not
     track is checked, and a file Git ignores and a tracked file deleted from the working tree are left alone; and a
-    file that does not parse and a folder that is not a repository each fail. Each case checks the exit code and every
+    file that does not parse, a file name git quotes, a git ls-files that fails, a folder that is not a repository and
+    one that does not exist each fail. A case puts the name git quotes in the index alone, since no Windows file system
+    can hold it, and makes git ls-files fail with an index git can't read. Each case checks the exit code and every
     line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
@@ -42,8 +44,11 @@ function Invoke-Git([string]$Root) {
 }
 
 # $Find and $Replace change src/<SampleName> after the commit, src/Sample.cs unless -SampleName names another file;
-# -Delete deletes it; $File and $Text add a file Git does not track; -Commit commits the change. -NoRepository runs the
-# check on a plain folder. In $Problems, <root> stands for the fixture's folder.
+# -Delete deletes it; $File and $Text add a file Git does not track; -Commit commits the change. $Quoted adds a file
+# whose name git quotes to the index alone, since no Windows file system can hold such a name; -CorruptIndex replaces
+# the index with text git can't read, so git ls-files fails while git rev-parse, which doesn't read it, passes.
+# -NoRepository runs the check on a plain folder, and -Missing on a folder that does not exist. In $Problems, <root>
+# stands for the folder the check runs on.
 function Invoke-Case {
     param(
         [string]$Name,
@@ -52,10 +57,13 @@ function Invoke-Case {
         [string]$SampleName = 'Sample.cs',
         [string]$File = '',
         [string]$Text = '',
+        [string]$Quoted = '',
         [string[]]$Problems = @(),
         [switch]$Delete,
         [switch]$Commit,
-        [switch]$NoRepository
+        [switch]$CorruptIndex,
+        [switch]$NoRepository,
+        [switch]$Missing
     )
     $root = Join-Path ([IO.Path]::GetTempPath()) "nested-calls-test-$([guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path (Join-Path $root 'src') -Force | Out-Null
@@ -79,8 +87,14 @@ function Invoke-Case {
             Invoke-Git $root add -A
             Invoke-Git $root commit -q -m change
         }
+        if ($Quoted) {
+            $blob = git -C $root rev-parse "HEAD:src/$SampleName"
+            Invoke-Git $root -c core.protectNTFS=false update-index --add --cacheinfo "100644,$blob,$Quoted"
+        }
+        if ($CorruptIndex) { [IO.File]::WriteAllText((Join-Path $root '.git/index'), 'not an index', $utf8) }
+        $checked = if ($Missing) { Join-Path $root 'missing' } else { $root }
 
-        $arguments = @('-NoProfile', '-NonInteractive', '-File', $script, '-Root', $root)
+        $arguments = @('-NoProfile', '-NonInteractive', '-File', $script, '-Root', $checked)
         # A child pwsh, as build/Test-AssertApiMap.ps1 runs its check: the check's exit stays out of this session, and
         # its exit code is the process's. Only its output is compared: what it writes to stderr is shown when a case
         # fails.
@@ -92,7 +106,7 @@ function Invoke-Case {
         $shown = if ($stderr.Count) { "`nstderr:`n$($stderr -join "`n")" } else { '' }
         $expectedCode = if ($Problems) { 1 } else { 0 }
         if ($code -ne $expectedCode) { throw "exited $code instead of $expectedCode, printing:`n$($printed -join "`n")$shown" }
-        $expected = if ($Problems) { @('Nested calls: FAILED.') + @($Problems | ForEach-Object { $_.Replace('<root>', $root) }) } else { @() }
+        $expected = if ($Problems) { @('Nested calls: FAILED.') + @($Problems | ForEach-Object { $_.Replace('<root>', $checked) }) } else { @() }
         if (($printed -join "`n") -cne ($expected -join "`n")) { throw "printed:`n$($printed -join "`n")$shown" }
     }
     catch { Write-Host "FAILED: $Name`n$_"; exit 1 }
@@ -138,7 +152,11 @@ Invoke-Case 'a tracked file deleted from the working tree is left alone' -Delete
 $case = Add-Line 'Use(;'
 Invoke-Case 'a file that does not parse fails' @case `
     -Problems 'Nested calls: src/Sample.cs does not parse, so its arguments were not checked'
+Invoke-Case 'a file name git quotes fails' -Quoted 'src/Sample"quoted.cs' `
+    -Problems 'Nested calls: git ls-files names a file it quotes, "src/Sample\"quoted.cs": rename it'
+Invoke-Case 'a failed git ls-files fails' -CorruptIndex -Problems 'Nested calls: git ls-files failed'
 Invoke-Case 'a folder that is not a repository fails' -NoRepository `
     -Problems 'Nested calls: <root> is not the root of a Git repository'
+Invoke-Case 'a folder that does not exist fails' -Missing -Problems 'Nested calls: <root> is not a folder'
 # Every case passed. The last one left the check's exit code, 1, in $LASTEXITCODE, which a caller may read.
 exit 0
