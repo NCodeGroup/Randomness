@@ -17,8 +17,11 @@ public class TwineVerificationTests
 
     private static DateTimeOffset Start { get; } = new(2026, 11, 25, 0, 0, 0, TimeSpan.Zero);
 
-    internal static TwineDocument Document(string json) =>
-        TwineDocument.Parse(JsonElement.Parse(json));
+    internal static TwineDocument Document(string json)
+    {
+        var element = JsonElement.Parse(json);
+        return TwineDocument.Parse(element);
+    }
 
     internal static TwineChain VerifyCurbyChain()
     {
@@ -45,28 +48,35 @@ public class TwineVerificationTests
     {
         using var chain = VerifyCurbyChain();
 
-        var pulse = TwinePulse.Verify(
-            Document(CurbyFixtures.Pulse(CurbyFixtures.LatestRound)),
-            chain
-        );
+        var latestJson = CurbyFixtures.Pulse(CurbyFixtures.LatestRound);
+        var latestDocument = Document(latestJson);
+        var pulse = TwinePulse.Verify(latestDocument, chain);
 
         Assert.Equal(CurbyFixtures.LatestRound, pulse.Index);
-        Assert.Equal(CurbyFixtures.LatestPulseId, pulse.Cid.ToString());
-        Assert.Equal(CurbyFixtures.LatestRandomness, Convert.ToHexStringLower(pulse.Cid.Digest));
+        var pulseId = pulse.Cid.ToString();
+        Assert.Equal(CurbyFixtures.LatestPulseId, pulseId);
+        var randomness = Convert.ToHexStringLower(pulse.Cid.Digest);
+        Assert.Equal(CurbyFixtures.LatestRandomness, randomness);
         Assert.Equal(CurbyFixtures.LatestTimestamp, pulse.Timestamp);
-        Assert.Equal(
-            CurbyFixtures.CidOf(CurbyFixtures.Pulse(CurbyFixtures.LatestRound - 1)),
-            pulse.Previous?.ToString()
-        );
+        var previousJson = CurbyFixtures.Pulse(CurbyFixtures.LatestRound - 1);
+        var previousCid = CurbyFixtures.CidOf(previousJson);
+        var previousText = pulse.Previous?.ToString();
+        Assert.Equal(previousCid, previousText);
     }
 
     [Fact]
     public void VerifyFollows_WithConsecutiveCurbyPulses_AcceptsThePrecommitments()
     {
         using var chain = VerifyCurbyChain();
-        var first = TwinePulse.Verify(Document(CurbyFixtures.Pulse(1620421)), chain);
-        var second = TwinePulse.Verify(Document(CurbyFixtures.Pulse(1620422)), chain);
-        var third = TwinePulse.Verify(Document(CurbyFixtures.Pulse(1620423)), chain);
+        var firstJson = CurbyFixtures.Pulse(1620421);
+        var firstDocument = Document(firstJson);
+        var first = TwinePulse.Verify(firstDocument, chain);
+        var secondJson = CurbyFixtures.Pulse(1620422);
+        var secondDocument = Document(secondJson);
+        var second = TwinePulse.Verify(secondDocument, chain);
+        var thirdJson = CurbyFixtures.Pulse(1620423);
+        var thirdDocument = Document(thirdJson);
+        var third = TwinePulse.Verify(thirdDocument, chain);
 
         second.VerifyFollows(first);
         third.VerifyFollows(second);
@@ -473,7 +483,8 @@ public class TwineVerificationTests
         using var chain = TwineChain.Verify(chainDocument, builder.ChainCid, RngFamily);
         var content = builder.PulseContent(1, null, new byte[64], new byte[64], Start);
         var other = builder.PulseContent(2, null, new byte[64], new byte[64], Start);
-        var forged = builder.Seal(content, builder.Sign(other));
+        var otherSignature = builder.Sign(other);
+        var forged = builder.Seal(content, otherSignature);
 
         var exception = Assert.Throws<TwineFormatException>(() =>
             TwinePulse.Verify(Document(forged.Json), chain)
@@ -490,7 +501,8 @@ public class TwineVerificationTests
         var chainDocument = Document(builder.ChainJson);
         using var chain = TwineChain.Verify(chainDocument, builder.ChainCid, RngFamily);
         var content = builder.PulseContent(1, null, new byte[64], new byte[64], Start);
-        var forged = builder.Seal(content, impostor.Sign(content));
+        var impostorSignature = impostor.Sign(content);
+        var forged = builder.Seal(content, impostorSignature);
 
         var exception = Assert.Throws<TwineFormatException>(() =>
             TwinePulse.Verify(Document(forged.Json), chain)
@@ -506,16 +518,13 @@ public class TwineVerificationTests
         var chainDocument = Document(builder.ChainJson);
         using var chain = TwineChain.Verify(chainDocument, builder.ChainCid, RngFamily);
         var first = builder.Pulses(1, Start)[0];
-        var content = builder.PulseContent(
-            1,
-            first.Cid,
-            new byte[64],
-            new byte[64],
-            Start.AddMinutes(1)
-        );
+        var secondTime = Start.AddMinutes(1);
+        var content = builder.PulseContent(1, first.Cid, new byte[64], new byte[64], secondTime);
         var second = builder.Seal(content);
-        var previous = TwinePulse.Verify(Document(first.Json), chain);
-        var pulse = TwinePulse.Verify(Document(second.Json), chain);
+        var firstDocument = Document(first.Json);
+        var previous = TwinePulse.Verify(firstDocument, chain);
+        var secondDocument = Document(second.Json);
+        var pulse = TwinePulse.Verify(secondDocument, chain);
 
         var exception = Assert.Throws<TwineFormatException>(() => pulse.VerifyFollows(previous));
 
@@ -529,15 +538,13 @@ public class TwineVerificationTests
         var chainDocument = Document(builder.ChainJson);
         using var chain = TwineChain.Verify(chainDocument, builder.ChainCid, RngFamily);
         var first = builder.Pulses(1, Start)[0];
-        var content = builder.PulseContent(
-            5,
-            first.Cid,
-            new byte[64],
-            new byte[64],
-            Start.AddMinutes(1)
-        );
-        var previous = TwinePulse.Verify(Document(first.Json), chain);
-        var pulse = TwinePulse.Verify(Document(builder.Seal(content).Json), chain);
+        var nextTime = Start.AddMinutes(1);
+        var content = builder.PulseContent(5, first.Cid, new byte[64], new byte[64], nextTime);
+        var firstDocument = Document(first.Json);
+        var previous = TwinePulse.Verify(firstDocument, chain);
+        var sealedContent = builder.Seal(content);
+        var pulseDocument = Document(sealedContent.Json);
+        var pulse = TwinePulse.Verify(pulseDocument, chain);
 
         var exception = Assert.Throws<TwineFormatException>(() => pulse.VerifyFollows(previous));
 
@@ -560,12 +567,16 @@ public class TwineVerificationTests
         var chainDocument = Document(builder.ChainJson);
         using var chain = TwineChain.Verify(chainDocument, builder.ChainCid, RngFamily);
         var content = builder.PulseContent(1, null, new byte[64], new byte[64], Start);
+        var preBytes = Ipld.Bytes([0x14, 0x40, .. new byte[preLength - 2]]);
+        var saltBytes = Ipld.Bytes(new byte[saltLength]);
+        var timestampText = Ipld.Text(timestamp);
         var payload = Ipld.Map(
-            ("pre", Ipld.Bytes([0x14, 0x40, .. new byte[preLength - 2]])),
-            ("salt", Ipld.Bytes(new byte[saltLength])),
-            ("timestamp", Ipld.Text(timestamp))
+            ("pre", preBytes),
+            ("salt", saltBytes),
+            ("timestamp", timestampText)
         );
-        var malformed = builder.Seal(content.With("payload", payload));
+        var withPayload = content.With("payload", payload);
+        var malformed = builder.Seal(withPayload);
 
         var exception = Assert.Throws<TwineFormatException>(() =>
             TwinePulse.Verify(Document(malformed.Json), chain)
@@ -582,17 +593,23 @@ public class TwineVerificationTests
         // An extra member changes the CID, and so the randomness, without touching the signed content.
         using var builder = new TwineBuilder();
         var content = builder.PulseContent(1, null, new byte[64], new byte[64], Start);
-        var data = Ipld.Map(("content", content), ("signature", Ipld.Text(builder.Sign(content))));
+        var contentSignature = builder.Sign(content);
+        var signatureNode = Ipld.Text(contentSignature);
+        var data = Ipld.Map(("content", content), ("signature", signatureNode));
         if (where == "data")
         {
-            data = data.With("nonce", Ipld.Integer(42));
+            var nonce = Ipld.Integer(42);
+            data = data.With("nonce", nonce);
         }
 
-        var cid = Cid.ForBlock(DagCbor.Encode(data));
-        var root = Ipld.Map(("cid", Ipld.Link(cid)), ("data", data));
+        var encoded = DagCbor.Encode(data);
+        var cid = Cid.ForBlock(encoded);
+        var cidLink = Ipld.Link(cid);
+        var root = Ipld.Map(("cid", cidLink), ("data", data));
         if (where == "document")
         {
-            root = root.With("nonce", Ipld.Integer(42));
+            var nonce = Ipld.Integer(42);
+            root = root.With("nonce", nonce);
         }
 
         var exception = Assert.Throws<TwineFormatException>(() =>
@@ -652,10 +669,8 @@ public class TwineVerificationTests
         using var chain = TwineChain.Verify(chainDocument, builder.ChainCid, RngFamily);
         var content = builder.PulseContent(1, null, new byte[64], new byte[64], Start);
         var parts = builder.Sign(content).Split('.');
-        var padded = System.Buffers.Text.Base64Url.EncodeToString([
-            0,
-            .. System.Buffers.Text.Base64Url.DecodeFromChars(parts[2]),
-        ]);
+        var decoded = System.Buffers.Text.Base64Url.DecodeFromChars(parts[2]);
+        var padded = System.Buffers.Text.Base64Url.EncodeToString([0, .. decoded]);
         var forged = builder.Seal(content, $"{parts[0]}.{parts[1]}.{padded}");
 
         var exception = Assert.Throws<TwineFormatException>(() =>
