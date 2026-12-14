@@ -13,6 +13,8 @@ NCode.Randomness.Drand.DrandBeaconOptions.BaseAddress.set -> void
 NCode.Randomness.Drand.DrandBeaconOptions.DrandBeaconOptions() -> void
 NCode.Randomness.Drand.DrandBeaconOptions.MaxResponseBytes.get -> int
 NCode.Randomness.Drand.DrandBeaconOptions.MaxResponseBytes.set -> void
+NCode.Randomness.Drand.DrandBeaconOptions.Mirrors.get -> System.Uri![]?
+NCode.Randomness.Drand.DrandBeaconOptions.Mirrors.set -> void
 NCode.Randomness.Drand.DrandDefaults
 NCode.Randomness.Drand.DrandRandomnessBuilderExtensions
 NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!)
@@ -22,6 +24,7 @@ NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomne
 NCode.Randomness.Drand.DrandRoundVerifier
 NCode.Randomness.Drand.DrandRoundVerifier.DrandRoundVerifier() -> void
 NCode.Randomness.Drand.DrandRoundVerifier.Verify(System.ReadOnlySpan<byte> round) -> NCode.Randomness.BeaconPulse!
+static NCode.Randomness.Drand.DrandDefaults.Mirrors.get -> System.Collections.Immutable.ImmutableArray<string!>
 static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandBeacon(this NCode.Randomness.IRandomnessBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!
 static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandBeacon(this NCode.Randomness.IRandomnessBuilder! builder, System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!
 static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandBeacon(this NCode.Randomness.IRandomnessBuilder! builder) -> NCode.Randomness.IRandomnessBuilder!

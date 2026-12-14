@@ -1,4 +1,1 @@
 #nullable enable
-NCode.Randomness.Drand.DrandBeaconOptions.Mirrors.get -> System.Uri![]?
-NCode.Randomness.Drand.DrandBeaconOptions.Mirrors.set -> void
-static NCode.Randomness.Drand.DrandDefaults.Mirrors.get -> System.Collections.Immutable.ImmutableArray<string!>
