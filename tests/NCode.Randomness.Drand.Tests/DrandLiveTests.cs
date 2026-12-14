@@ -82,6 +82,58 @@ public class DrandLiveTests
 
     #endregion
 
+    #region Default Chain Tests
+
+    [LiveFact]
+    public async Task GetLatestPulseAsync_OfTheDefaultChain_ReturnsARecentVerifiedPulse()
+    {
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandDefaultChainBeacon();
+        await using var provider = services.BuildServiceProvider();
+        var beacon = provider.GetRequiredService<DrandDefaultChainBeacon>();
+
+        var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
+        var first = await beacon.GetPulseAsync(1, CancellationToken.None);
+
+        var age = DateTimeOffset.UtcNow - pulse.Timestamp;
+        var earliest = TimeSpan.FromMinutes(-2);
+        var latest = TimeSpan.FromMinutes(5);
+        var firstRandomness = Convert.ToHexStringLower(first.Randomness);
+
+        Assert.InRange(age, earliest, latest);
+        Assert.Equal(DrandDefaultChain.BeaconName, pulse.Beacon);
+        Assert.Equal(DrandDefaultChain.ChainHash, pulse.Chain);
+        Assert.Equal(DrandFixtures.DefaultFirstRandomness, firstRandomness);
+    }
+
+    [LiveFact]
+    public async Task GetLatestPulseAsync_OfTheDefaultChainFromEachDefaultMirror_ReturnsAVerifiedPulse()
+    {
+        foreach (var mirror in DrandDefaults.Mirrors)
+        {
+            var services = new ServiceCollection();
+            services
+                .AddRandomness()
+                .AddDrandDefaultChainBeacon(options =>
+                {
+                    options.BaseAddress = new Uri(mirror);
+                    options.Mirrors = [];
+                });
+            await using var provider = services.BuildServiceProvider();
+            var beacon = provider.GetRequiredService<DrandDefaultChainBeacon>();
+
+            var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
+
+            var age = DateTimeOffset.UtcNow - pulse.Timestamp;
+            var earliest = TimeSpan.FromMinutes(-2);
+            var latest = TimeSpan.FromMinutes(5);
+
+            Assert.InRange(age, earliest, latest);
+        }
+    }
+
+    #endregion
+
     #region StartAsync Tests
 
     [LiveFact]
