@@ -20,8 +20,8 @@
 
     Prints nothing when no argument fails; otherwise prints 'Nested calls: FAILED.' and each problem, and exits 1. Also
     fails, saying why, when the folder is not a Git repository, there is no commit to compare with, a git command
-    fails, or a changed file does not parse. build/gate.ps1 runs it, after build/Test-AssertNestedCalls.ps1, which
-    tests it.
+    fails, git names a changed file with a quote, which it does for a name that holds a quote or a backslash, or a
+    changed file does not parse. build/gate.ps1 runs it, after build/Test-AssertNestedCalls.ps1, which tests it.
 .PARAMETER Root
     The repository root; build/Test-AssertNestedCalls.ps1 points it at a fixture repository.
 .PARAMETER Base

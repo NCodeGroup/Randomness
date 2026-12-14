@@ -10,10 +10,10 @@
     9, changes that file or adds one, and runs the check with -Base base. A line added with no nested call passes, and
     line 9, which the change leaves as it was, is not reported; a call, a new X(...), an object initializer, a
     target-typed new(...), an operand and an interpolation hole in an added argument each fail; a lambda's body,
-    nameof(...) and a field's initializer pass; a committed change fails as an uncommitted one does; a file Git does
-    not track is checked whole; and a file that does not parse, no commit to compare with and a folder that is not a
-    repository each fail. Each case checks the exit code and every line the check prints. Exits 1 on the first failed
-    check. build/gate.ps1 runs it before the check.
+    nameof(...) and a field's initializer pass; a committed change fails as an uncommitted one does, and so does a
+    change to a file whose name has a space; a file Git does not track is checked whole; and a file that does not
+    parse, no commit to compare with and a folder that is not a repository each fail. Each case checks the exit code
+    and every line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-NestedCalls.ps1'
@@ -42,9 +42,8 @@ function Invoke-Git([string]$Root) {
 }
 
 # $Find and $Replace change src/<SampleName> after the base commit, src/Sample.cs unless -SampleName names another
-# file; $File and $Text add a file Git does not track;
-# -Commit commits the change. -NoBase runs the check without -Base, and -NoRepository runs it on a plain folder. In
-# $Problems, <root> stands for the fixture's folder.
+# file; $File and $Text add a file Git does not track; -Commit commits the change. -NoBase runs the check without
+# -Base, and -NoRepository runs it on a plain folder. In $Problems, <root> stands for the fixture's folder.
 function Invoke-Case {
     param(
         [string]$Name,
