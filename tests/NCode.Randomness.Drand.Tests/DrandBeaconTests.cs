@@ -16,6 +16,10 @@ public sealed class DrandBeaconTests : IDisposable
     // HttpStatusCode has no member for 425 Too Early.
     private const HttpStatusCode TooEarly = (HttpStatusCode)425;
 
+    private const string FirstRelay = "https://relay-1.example/";
+
+    private const string SecondRelay = "https://relay-2.example/";
+
     private static string QuicknetPath { get; } = $"/{DrandDefaults.ChainHash}/public/";
 
     private StubDrandServer Server { get; } = new();
@@ -256,6 +260,64 @@ public sealed class DrandBeaconTests : IDisposable
         Assert.Same(disposed, exception);
     }
 
+    [Fact]
+    public async Task GetLatestPulseAsync_WhenTheFirstRelayIsDown_ReturnsTheSecondRelaysVerifiedRound()
+    {
+        UseTwoRelays();
+        var json = DrandFixtures.Round(DrandFixtures.LatestRound);
+        Server.Fail(AddressOf(FirstRelay, "latest"), new HttpRequestException("refused"));
+        Server.Serve(AddressOf(SecondRelay, "latest"), json);
+        var beacon = Create();
+
+        var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
+
+        var randomness = Convert.ToHexStringLower(pulse.Randomness);
+        string[] expected = [AddressOf(FirstRelay, "latest"), AddressOf(SecondRelay, "latest")];
+        Assert.Equal(DrandFixtures.LatestRound, pulse.Round);
+        Assert.Equal(DrandFixtures.LatestRandomness, randomness);
+        Assert.Equal(expected, Server.Addresses);
+    }
+
+    [Fact]
+    public async Task GetLatestPulseAsync_WhenTheFirstRelayServesAForgedRound_ReturnsTheSecondRelaysVerifiedRound()
+    {
+        UseTwoRelays();
+        var json = DrandFixtures.Round(DrandFixtures.LatestRound);
+        Server.Serve(AddressOf(FirstRelay, "latest"), DrandTestChain.Json(5));
+        Server.Serve(AddressOf(SecondRelay, "latest"), json);
+        var beacon = Create();
+
+        var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
+
+        var randomness = Convert.ToHexStringLower(pulse.Randomness);
+        Assert.Equal(DrandFixtures.LatestRound, pulse.Round);
+        Assert.Equal(DrandFixtures.LatestRandomness, randomness);
+    }
+
+    [Fact]
+    public async Task GetLatestPulseAsync_WhenTheOnlyRoundServedIsForged_IsInvalidNamingItsRelay()
+    {
+        UseTwoRelays();
+        Server.Answer(AddressOf(FirstRelay, "latest"), HttpStatusCode.ServiceUnavailable);
+        Server.Serve(AddressOf(SecondRelay, "latest"), DrandTestChain.Json(5));
+        var beacon = Create();
+
+        var exception = await BeaconAssert.AssertBeaconErrorAsync(
+            beacon.GetLatestPulseAsync,
+            DrandDefaults.BeaconName,
+            BeaconError.InvalidPulse,
+            CancellationToken.None
+        );
+
+        var relays = Assert.IsType<AggregateException>(exception.InnerException);
+        var errors = relays.InnerExceptions.Select(static failure =>
+            Assert.IsType<BeaconException>(failure).Error
+        );
+        Assert.Contains(SecondRelay, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("does not verify", exception.Message, StringComparison.Ordinal);
+        Assert.Equal([BeaconError.Unavailable, BeaconError.InvalidPulse], errors);
+    }
+
     #endregion
 
     #region GetPulseAsync Tests
@@ -349,6 +411,15 @@ public sealed class DrandBeaconTests : IDisposable
     }
 
     #endregion
+
+    private static string AddressOf(string relay, string selector) =>
+        $"{relay}{DrandDefaults.ChainHash}/public/{selector}";
+
+    private void UseTwoRelays()
+    {
+        Options.BaseAddress = new Uri(FirstRelay);
+        Options.Mirrors = [new Uri(SecondRelay)];
+    }
 
     private DrandBeacon Create(DrandChain? chain = null)
     {
