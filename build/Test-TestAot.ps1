@@ -71,6 +71,11 @@ exit 0
     $failingExit = $LASTEXITCODE
     if (-not $failingExit) { throw 'Test-TestAot: the failing fake exits 0.' }
     $env:PATH = $bin + [IO.Path]::PathSeparator + $path
+    $fakeDotnet = Join-Path $bin 'dotnet.ps1'
+    $resolvedDotnet = Get-Command -Name dotnet -CommandType ExternalScript, Application | Select-Object -First 1
+    if ($resolvedDotnet.Source -ne $fakeDotnet) {
+        throw "Test-TestAot: dotnet resolves to $($resolvedDotnet.Source), not the fake $fakeDotnet."
+    }
 
     $noExecutable = "Test-Aot: FAILED: the publish wrote no $executable."
     $cases = @(
