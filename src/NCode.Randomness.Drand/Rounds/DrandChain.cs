@@ -46,6 +46,55 @@ internal sealed class DrandChain(
     }
 
     /// <summary>
+    /// Gets drand's default chain, pinned from <see cref="DrandDefaultChain"/>.
+    /// </summary>
+    public static DrandChain Default { get; } = CreateDefault();
+
+    /// <summary>
+    /// Creates drand's default chain from <see cref="DrandDefaultChain"/>.
+    /// </summary>
+    /// <returns>The default chain.</returns>
+    private static DrandChain CreateDefault()
+    {
+        var publicKeyBytes = Convert.FromHexString(DrandDefaultChain.PublicKey);
+        var publicKey = G1Affine.FromCompressed(publicKeyBytes);
+        var scheme = new ChainedG2Scheme(publicKey);
+        return new DrandChain(
+            DrandDefaultChain.BeaconName,
+            DrandDefaultChain.ChainHash,
+            scheme,
+            DrandDefaultChain.GenesisTime,
+            DrandDefaultChain.Period
+        );
+    }
+
+    /// <summary>
+    /// Gets the pinned chain with a hash, compared ignoring case: <see cref="Quicknet"/> or <see cref="Default"/>.
+    /// </summary>
+    /// <param name="chainHash">The chain hash, such as a pulse's <see cref="BeaconPulse.Chain"/>.</param>
+    /// <returns>The pinned chain.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="chainHash"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The package pins no chain with that hash.</exception>
+    public static DrandChain FromHash(string chainHash)
+    {
+        ArgumentNullException.ThrowIfNull(chainHash);
+        if (string.Equals(chainHash, Quicknet.Hash, StringComparison.OrdinalIgnoreCase))
+        {
+            return Quicknet;
+        }
+
+        if (string.Equals(chainHash, Default.Hash, StringComparison.OrdinalIgnoreCase))
+        {
+            return Default;
+        }
+
+        throw new ArgumentException(
+            $"The drand package pins no chain with the hash '{chainHash}'.",
+            nameof(chainHash)
+        );
+    }
+
+    /// <summary>
     /// Gets the name of the beacon that follows the chain, which names its pulses.
     /// </summary>
     public string BeaconName { get; } = beaconName;

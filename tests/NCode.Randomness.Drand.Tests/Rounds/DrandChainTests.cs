@@ -51,6 +51,86 @@ public class DrandChainTests
 
     #endregion
 
+    #region Default Property Tests
+
+    [Fact]
+    public void Default_Constants_MatchDrandDefaultChain()
+    {
+        var chain = DrandChain.Default;
+
+        Assert.Equal(DrandDefaultChain.BeaconName, chain.BeaconName);
+        Assert.Equal(DrandDefaultChain.ChainHash, chain.Hash);
+        Assert.Equal(DrandDefaultChain.GenesisTime, chain.GenesisTime);
+        Assert.Equal(DrandDefaultChain.Period, chain.Period);
+    }
+
+    [Fact]
+    public void Default_PublicKey_IsNotIdentityAndIsInSubgroup()
+    {
+        var scheme = Assert.IsType<ChainedG2Scheme>(DrandChain.Default.Scheme);
+        var key = scheme.PublicKey;
+
+        Assert.False(key.IsIdentity);
+        Assert.True(key.IsTorsionFree);
+    }
+
+    [Fact]
+    public void Default_TimeOfLatestFixtureRound_ReturnsItsTimestamp()
+    {
+        var actual = DrandChain.Default.TimeOf(DrandFixtures.DefaultLatestRound);
+
+        Assert.Equal(DrandFixtures.DefaultLatestTimestamp, actual);
+    }
+
+    #endregion
+
+    #region FromHash Tests
+
+    [Fact]
+    public void FromHash_WithQuicknetHash_ReturnsQuicknet()
+    {
+        var actual = DrandChain.FromHash(DrandDefaults.ChainHash);
+
+        Assert.Same(DrandChain.Quicknet, actual);
+    }
+
+    [Fact]
+    public void FromHash_WithDefaultChainHash_ReturnsDefault()
+    {
+        var actual = DrandChain.FromHash(DrandDefaultChain.ChainHash);
+
+        Assert.Same(DrandChain.Default, actual);
+    }
+
+    [Fact]
+    public void FromHash_WithUppercaseHash_ReturnsTheChain()
+    {
+        var hash = DrandDefaultChain.ChainHash.ToUpperInvariant();
+
+        var actual = DrandChain.FromHash(hash);
+
+        Assert.Same(DrandChain.Default, actual);
+    }
+
+    [Fact]
+    public void FromHash_WithUnknownHash_Throws()
+    {
+        var hash = new string('0', 64);
+
+        var exception = Assert.Throws<ArgumentException>(() => DrandChain.FromHash(hash));
+
+        Assert.Equal("chainHash", exception.ParamName);
+    }
+
+    [Fact]
+    public void FromHash_WithNull_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => DrandChain.FromHash(null!));
+
+        Assert.Equal("chainHash", exception.ParamName);
+    }
+
+    #endregion
     #region MaxRound Property Tests
 
     [Fact]
