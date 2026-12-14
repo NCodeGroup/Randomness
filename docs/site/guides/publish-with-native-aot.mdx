@@ -11,7 +11,7 @@ An application that publishes with trimming or native AOT gets a warning for eac
 
 Set `PublishAot` in the application's project file, as the smoke application the project publishes does. Trimming alone is `PublishTrimmed`, and `IsAotCompatible` on a library of your own turns on the same analyzers.
 
-```xml file=tests/NCode.Randomness.AotSmoke/NCode.Randomness.AotSmoke.csproj from="<PropertyGroup>" to="</PropertyGroup>"
+```xml file=tests/NCode.Randomness.AotSmoke/NCode.Randomness.AotSmoke.csproj from="<PropertyGroup>" to="</PropertyGroup>" title="NCode.Randomness.AotSmoke.csproj"
 ```
 
 Publishing with `PublishAot` links a native executable, so the machine needs the platform's native toolchain: the C++ build tools on Windows, and `clang` and `zlib1g-dev` on Linux.
