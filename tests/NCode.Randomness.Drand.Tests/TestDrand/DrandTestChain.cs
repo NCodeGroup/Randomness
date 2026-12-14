@@ -10,7 +10,8 @@ using Neo.Cryptography.BLS12_381;
 namespace NCode.Randomness.Drand.Tests.TestDrand;
 
 /// <summary>
-/// A drand chain whose secret key the tests know, so they can sign rounds the quicknet key would never sign.
+/// Drand chains whose secret key the tests know, so they can sign rounds the pinned keys would never sign: one of the
+/// quicknet chain's scheme and one of the default chain's.
 /// </summary>
 internal static class DrandTestChain
 {
@@ -23,6 +24,15 @@ internal static class DrandTestChain
             new UnchainedG1Scheme(new G2Affine(G2Affine.Generator * SecretKey)),
             DrandDefaults.GenesisTime,
             DrandDefaults.Period
+        );
+
+    public static DrandChain ChainedChain { get; } =
+        new(
+            DrandDefaultChain.BeaconName,
+            new string('1', 64),
+            new ChainedG2Scheme(new G1Affine(G1Affine.Generator * SecretKey)),
+            DrandDefaultChain.GenesisTime,
+            DrandDefaultChain.Period
         );
 
     public static byte[] Sign(long round)
@@ -41,6 +51,27 @@ internal static class DrandTestChain
         return string.Create(
             CultureInfo.InvariantCulture,
             $$"""{"round":{{round}},"randomness":"{{Convert.ToHexStringLower(randomness)}}","signature":"{{Convert.ToHexStringLower(signature)}}"}"""
+        );
+    }
+
+    public static byte[] SignChained(long round, ReadOnlySpan<byte> previousSignature)
+    {
+        Span<byte> message = stackalloc byte[SHA256.HashSizeInBytes];
+        ChainedG2Scheme.MessageOf(previousSignature, round, message);
+        var hashed = G2HashToCurve.Hash(message, ChainedG2Scheme.Domain);
+        var point = new G2Affine(hashed * SecretKey);
+        return point.ToCompressed();
+    }
+
+    public static string ChainedJson(long round, byte[] previousSignature)
+    {
+        var signature = SignChained(round, previousSignature);
+        var randomness = SHA256.HashData(signature);
+        var hex = Convert.ToHexStringLower(signature);
+        var previousHex = Convert.ToHexStringLower(previousSignature);
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $$"""{"round":{{round}},"randomness":"{{Convert.ToHexStringLower(randomness)}}","signature":"{{hex}}","previous_signature":"{{previousHex}}"}"""
         );
     }
 }
