@@ -54,10 +54,10 @@ internal static class G2HashToCurve
         for (var index = 0; index < ElementCount; index++)
         {
             var offset = index * Degree * CoefficientLength;
-            var c0 = FieldElements.Reduce(bytes.Slice(offset, CoefficientLength));
-            var c1 = FieldElements.Reduce(
-                bytes.Slice(offset + CoefficientLength, CoefficientLength)
-            );
+            var first = bytes.Slice(offset, CoefficientLength);
+            var second = bytes.Slice(offset + CoefficientLength, CoefficientLength);
+            var c0 = FieldElements.Reduce(first);
+            var c1 = FieldElements.Reduce(second);
             elements[index] = new Fp2(c0, c1);
         }
 

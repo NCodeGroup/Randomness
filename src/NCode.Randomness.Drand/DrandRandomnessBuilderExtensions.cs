@@ -197,7 +197,8 @@ public static class DrandRandomnessBuilderExtensions
                 return;
             }
 
-            services.AddSingleton(new DrandOptionsBinding(configuration));
+            var registration = new DrandOptionsBinding(configuration);
+            services.AddSingleton(registration);
             services
                 .AddOptions<DrandBeaconOptions>()
                 .Bind(configuration, binder => binder.ErrorOnUnknownConfiguration = true)

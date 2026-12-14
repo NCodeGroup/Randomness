@@ -48,7 +48,10 @@ public sealed class DrandRoundVerifier
     /// <exception cref="ArgumentNullException"><paramref name="chainHash"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The package pins no chain with that hash.</exception>
     public DrandRoundVerifier(string chainHash)
-        : this(DrandChain.FromHash(chainHash)) { }
+    {
+        var chain = DrandChain.FromHash(chainHash);
+        Chain = chain;
+    }
 
     /// <summary>
     /// Initializes the verifier to pin a chain, which lets tests pin a chain the package doesn't.
