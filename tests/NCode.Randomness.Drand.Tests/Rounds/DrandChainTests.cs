@@ -31,7 +31,8 @@ public class DrandChainTests
     [Fact]
     public void Quicknet_PublicKey_IsNotIdentityAndIsInSubgroup()
     {
-        var key = DrandChain.Quicknet.PublicKey;
+        var scheme = Assert.IsType<UnchainedG1Scheme>(DrandChain.Quicknet.Scheme);
+        var key = scheme.PublicKey;
 
         Assert.False(key.IsIdentity);
         Assert.True(key.IsTorsionFree);
@@ -42,6 +43,7 @@ public class DrandChainTests
     {
         var chain = DrandChain.Quicknet;
 
+        Assert.Equal(DrandDefaults.BeaconName, chain.BeaconName);
         Assert.Equal(DrandDefaults.ChainHash, chain.Hash);
         Assert.Equal(DrandDefaults.GenesisTime, chain.GenesisTime);
         Assert.Equal(DrandDefaults.Period, chain.Period);

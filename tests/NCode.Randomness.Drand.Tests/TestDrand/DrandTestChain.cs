@@ -18,8 +18,9 @@ internal static class DrandTestChain
 
     public static DrandChain Chain { get; } =
         new(
+            DrandDefaults.BeaconName,
             new string('0', 64),
-            new G2Affine(G2Affine.Generator * SecretKey),
+            new UnchainedG1Scheme(new G2Affine(G2Affine.Generator * SecretKey)),
             DrandDefaults.GenesisTime,
             DrandDefaults.Period
         );
