@@ -3,6 +3,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using NCode.Randomness;
+using NCode.Randomness.Drand;
 using Recorded;
 
 namespace SiteSamples.Guides;
@@ -62,5 +63,34 @@ public sealed class RunAPublicDrawSamples
             "e43e360c9e2b9cd6a094e04a64e65922a3581ba6864da1cb1490244522f9986e",
             first
         );
+    }
+
+    [Fact]
+    public async Task SiteRunAPublicDrawDrandRoundSample_Runs()
+    {
+        var services = new ServiceCollection();
+        services.AddRandomness().AddBeacon<RecordedDrandBeacon>();
+        await using var provider = services.BuildServiceProvider();
+        var draws = provider.GetRequiredService<IVerifiableRandomFactory>();
+        var cancellationToken = CancellationToken.None;
+
+        // begin-snippet: SiteRunAPublicDrawDrandRound
+        // The drand round due at the committed time is the last
+        // round due at or before it: here 34271222, due at 14:30:30.
+        var time = new DateTimeOffset(2026, 11, 25, 14, 30, 31, TimeSpan.Zero);
+        var round = DrandRounds.RoundAt(time);
+        var due = DrandRounds.TimeOf(round);
+        using var draw = await draws.CreateAsync(
+            "drand",
+            round,
+            context: "example-raffle-2026-11-25",
+            cancellationToken
+        );
+        // end-snippet
+
+        Assert.Equal(34271222, round);
+        Assert.Equal(new DateTimeOffset(2026, 11, 25, 14, 30, 30, TimeSpan.Zero), due);
+        Assert.Equal(round, draw.Pulse.Round);
+        Assert.Equal(due, draw.Pulse.Timestamp);
     }
 }
