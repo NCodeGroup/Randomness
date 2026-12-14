@@ -22,9 +22,8 @@ public class DrandRandomnessBuilderExtensionsTests
     {
         var services = new ServiceCollection();
         services.AddRandomness().AddDrandBeacon().AddDrandBeacon();
-        await using var provider = services.BuildServiceProvider(
-            new ServiceProviderOptions { ValidateOnBuild = true }
-        );
+        var providerOptions = new ServiceProviderOptions { ValidateOnBuild = true };
+        await using var provider = services.BuildServiceProvider(providerOptions);
 
         var beacons = provider.GetServices<IRandomnessBeacon>();
         var beacon = Assert.Single(beacons);
@@ -243,7 +242,8 @@ public class DrandRandomnessBuilderExtensionsTests
     [Fact]
     public async Task AddDrandBeacon_WithInvalidOptions_FailsTheHostAtStart()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
             .AddDrandBeacon(options => options.BaseAddress = new Uri("http://api.drand.sh/"));
@@ -263,7 +263,8 @@ public class DrandRandomnessBuilderExtensionsTests
     [Fact]
     public async Task AddDrandBeacon_WithAnUnsafeMirror_FailsTheHostAtStart()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
             .AddDrandBeacon(options => options.Mirrors = [new Uri("http://api2.drand.sh/")]);
@@ -285,7 +286,8 @@ public class DrandRandomnessBuilderExtensionsTests
     {
         KeyValuePair<string, string?>[] entries = [KeyValuePair.Create("Unknown", (string?)"1")];
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.Mode = BeaconMode.Offline)
             .AddDrandBeacon(configuration);
@@ -307,9 +309,8 @@ public class DrandRandomnessBuilderExtensionsTests
     {
         var services = new ServiceCollection();
         services.AddRandomness().AddDrandDefaultChainBeacon().AddDrandDefaultChainBeacon();
-        await using var provider = services.BuildServiceProvider(
-            new ServiceProviderOptions { ValidateOnBuild = true }
-        );
+        var providerOptions = new ServiceProviderOptions { ValidateOnBuild = true };
+        await using var provider = services.BuildServiceProvider(providerOptions);
 
         var beacons = provider.GetServices<IRandomnessBeacon>();
         var beacon = Assert.Single(beacons);
@@ -327,9 +328,8 @@ public class DrandRandomnessBuilderExtensionsTests
     {
         var services = new ServiceCollection();
         services.AddRandomness().AddDrandBeacon().AddDrandDefaultChainBeacon();
-        await using var provider = services.BuildServiceProvider(
-            new ServiceProviderOptions { ValidateOnBuild = true }
-        );
+        var providerOptions = new ServiceProviderOptions { ValidateOnBuild = true };
+        await using var provider = services.BuildServiceProvider(providerOptions);
 
         var names = provider.GetServices<IRandomnessBeacon>().Select(static beacon => beacon.Name);
         var apis = services.Count(static descriptor => descriptor.ServiceType == typeof(DrandApi));
@@ -485,7 +485,8 @@ public class DrandRandomnessBuilderExtensionsTests
         )
         {
             Requests++;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+            return Task.FromResult(response);
         }
     }
 }

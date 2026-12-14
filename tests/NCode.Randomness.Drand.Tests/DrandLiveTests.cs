@@ -147,7 +147,8 @@ public class DrandLiveTests
     [LiveFact]
     public async Task Host_AgainstDrand_MixesAPulseBeforeItStarts()
     {
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        var settings = new HostApplicationBuilderSettings();
+        var builder = Host.CreateEmptyApplicationBuilder(settings);
         builder
             .Services.AddRandomness(options => options.RequireInitialPulse = true)
             .AddDrandBeacon();
