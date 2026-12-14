@@ -19,7 +19,7 @@ The collector runs one loop per beacon, so a slow beacon delays no other and no 
 - Each fetch has its own timeout, `FetchTimeout`, 30 seconds by default.
 - After a success the loop waits `RefreshInterval`, one minute by default.
 - Failures back off exponentially from `RefreshInterval` up to `MaxRetryDelay`, 15 minutes by default, and each wait is scaled by a random factor in [0.5, 1).
-- Each adapter's HTTP client adds its own layer: an attempt may take 10 seconds, a request 25 seconds in total, with 2 retries, and a circuit breaker samples failures over 60 seconds.
+- Each adapter's HTTP client adds its own layer. For CURBy and NIST, an attempt may take 10 seconds, a request 25 seconds in total, with 2 retries, and a circuit breaker samples failures over 60 seconds. drand asks its relays one at a time instead, each with one attempt of 5 seconds and a circuit breaker of its own, so a relay that is down, slow or serving bad data costs one attempt before the next relay is asked.
 
 The first success ends the back-off, and the loop returns to `RefreshInterval`.
 
