@@ -425,6 +425,120 @@ public class DrandRandomnessBuilderExtensionsTests
     }
 
     [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithAnotherSectionOfThePathAddDrandBeaconBound_BindsItOnce()
+    {
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create(
+                "RandomnessBeacons:Drand:Mirrors:0",
+                (string?)"https://relay-1.example/"
+            ),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var drandSection = configuration.GetSection(DrandBeaconOptions.SectionName);
+        var defaultChainSection = configuration.GetSection(DrandBeaconOptions.SectionName);
+        var services = new ServiceCollection();
+        services
+            .AddRandomness()
+            .AddDrandBeacon(drandSection)
+            .AddDrandDefaultChainBeacon(defaultChainSection);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.NotSame(drandSection, defaultChainSection);
+        Assert.NotNull(options.Mirrors);
+        var mirror = Assert.Single(options.Mirrors);
+        Assert.Equal("https://relay-1.example/", mirror.OriginalString);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithThePathAddDrandBeaconBoundInOtherCase_BindsItOnce()
+    {
+        const string lowerCasePath = "randomnessbeacons:drand";
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create(
+                "RandomnessBeacons:Drand:Mirrors:0",
+                (string?)"https://relay-1.example/"
+            ),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var drandSection = configuration.GetSection(DrandBeaconOptions.SectionName);
+        var defaultChainSection = configuration.GetSection(lowerCasePath);
+        var services = new ServiceCollection();
+        services
+            .AddRandomness()
+            .AddDrandBeacon(drandSection)
+            .AddDrandDefaultChainBeacon(defaultChainSection);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.NotNull(options.Mirrors);
+        var mirror = Assert.Single(options.Mirrors);
+        Assert.Equal("https://relay-1.example/", mirror.OriginalString);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithASectionOfAnotherPathThanAddDrandBeacon_BindsBoth()
+    {
+        KeyValuePair<string, string?>[] entries =
+        [
+            KeyValuePair.Create("Drand:MaxResponseBytes", (string?)"4096"),
+            KeyValuePair.Create("DrandDefault:Mirrors:0", (string?)"https://relay-1.example/"),
+        ];
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(entries).Build();
+        var drandSection = configuration.GetSection("Drand");
+        var defaultChainSection = configuration.GetSection("DrandDefault");
+        var services = new ServiceCollection();
+        services
+            .AddRandomness()
+            .AddDrandBeacon(drandSection)
+            .AddDrandDefaultChainBeacon(defaultChainSection);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.Equal(4096, options.MaxResponseBytes);
+        Assert.NotNull(options.Mirrors);
+        var mirror = Assert.Single(options.Mirrors);
+        Assert.Equal("https://relay-1.example/", mirror.OriginalString);
+    }
+
+    [Fact]
+    public async Task AddDrandDefaultChainBeacon_WithAnotherConfigurationThanAddDrandBeacon_BindsBoth()
+    {
+        KeyValuePair<string, string?>[] drandEntries =
+        [
+            KeyValuePair.Create("MaxResponseBytes", (string?)"4096"),
+        ];
+        KeyValuePair<string, string?>[] defaultChainEntries =
+        [
+            KeyValuePair.Create("Mirrors:0", (string?)"https://relay-1.example/"),
+        ];
+        var drandConfiguration = new ConfigurationBuilder()
+            .AddInMemoryCollection(drandEntries)
+            .Build();
+        var defaultChainConfiguration = new ConfigurationBuilder()
+            .AddInMemoryCollection(defaultChainEntries)
+            .Build();
+        var services = new ServiceCollection();
+        services
+            .AddRandomness()
+            .AddDrandBeacon(drandConfiguration)
+            .AddDrandDefaultChainBeacon(defaultChainConfiguration);
+        await using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<DrandBeaconOptions>>().Value;
+
+        Assert.Equal(4096, options.MaxResponseBytes);
+        Assert.NotNull(options.Mirrors);
+        var mirror = Assert.Single(options.Mirrors);
+        Assert.Equal("https://relay-1.example/", mirror.OriginalString);
+    }
+
+    [Fact]
     public async Task AddDrandDefaultChainBeacon_WithAnUnknownConfigurationKey_FailsTheHostAtStart()
     {
         KeyValuePair<string, string?>[] entries = [KeyValuePair.Create("Unknown", (string?)"1")];

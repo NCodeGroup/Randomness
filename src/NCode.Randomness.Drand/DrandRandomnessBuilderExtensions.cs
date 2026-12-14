@@ -99,7 +99,8 @@ public static class DrandRandomnessBuilderExtensions
         /// <summary>
         /// Registers the beacon of drand's default chain with options bound from <paramref name="configuration"/>,
         /// such as <c>configuration.GetSection("RandomnessBeacons:Drand")</c>, which it shares with the beacon
-        /// <c>drand</c>: registering both with the same section binds it once. An unknown key fails the host at start.
+        /// <c>drand</c>: registering both with sections at one path, even from two <c>GetSection</c> calls, binds it
+        /// once. An unknown key fails the host at start.
         /// </summary>
         /// <param name="configuration">The configuration section to bind.</param>
         /// <returns>The builder, for chaining.</returns>
@@ -179,26 +180,36 @@ public static class DrandRandomnessBuilderExtensions
         }
 
         /// <summary>
-        /// Binds the options from <paramref name="configuration"/>, strictly, unless a registration already bound
-        /// that same configuration: the binder appends a list's items to the ones it holds, so binding one section
-        /// twice, as registering both beacons with it would, would list each mirror twice.
+        /// Binds the options from <paramref name="configuration"/>, strictly, unless a registration already bound a
+        /// section at the same path, or the same configuration when it is not a section.
         /// </summary>
         /// <param name="configuration">The configuration section to bind.</param>
         private void BindDrandOptions(IConfiguration configuration)
         {
+            // The binder appends a list's items to the ones it holds, so binding the section once per registration,
+            // as registering both beacons with it would, would list each mirror twice. Each GetSection call returns a
+            // new instance, so a section is known by its path. The record lives in the service collection, which
+            // every registration reads, rather than in a static, so one host's registrations never mark another's.
             var services = builder.Services;
-            var bound = services.Any(descriptor =>
-                descriptor.ServiceType == typeof(DrandOptionsBinding)
-                && descriptor.ImplementationInstance is DrandOptionsBinding binding
-                && ReferenceEquals(binding.Configuration, configuration)
-            );
-            if (bound)
+            var binding = services
+                .Where(static descriptor => descriptor.ServiceType == typeof(DrandOptionsBinding))
+                .Select(static descriptor => descriptor.ImplementationInstance)
+                .OfType<DrandOptionsBinding>()
+                .FirstOrDefault();
+            if (binding is null)
+            {
+                binding = new DrandOptionsBinding();
+                services.TryAddSingleton(binding);
+            }
+
+            var added = configuration is IConfigurationSection section
+                ? binding.SectionPaths.Add(section.Path)
+                : binding.Configurations.Add(configuration);
+            if (!added)
             {
                 return;
             }
 
-            var registration = new DrandOptionsBinding(configuration);
-            services.AddSingleton(registration);
             services
                 .AddOptions<DrandBeaconOptions>()
                 .Bind(configuration, binder => binder.ErrorOnUnknownConfiguration = true)

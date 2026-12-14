@@ -6,14 +6,20 @@ using Microsoft.Extensions.Configuration;
 namespace NCode.Randomness.Drand;
 
 /// <summary>
-/// Marks a configuration the drand registrations bound to <see cref="DrandBeaconOptions"/>, so registering both drand
-/// beacons with one section binds it once.
+/// Records the configurations the drand registrations bound to <see cref="DrandBeaconOptions"/>, so registering both
+/// drand beacons with one section binds it once. One instance per service collection holds them all.
 /// </summary>
-/// <param name="configuration">The bound configuration.</param>
-internal sealed class DrandOptionsBinding(IConfiguration configuration)
+internal sealed class DrandOptionsBinding
 {
     /// <summary>
-    /// Gets the bound configuration.
+    /// Gets the paths of the bound sections, compared ignoring case as configuration keys are, so two
+    /// <c>GetSection</c> calls for one path, which return two instances, name one section.
     /// </summary>
-    public IConfiguration Configuration { get; } = configuration;
+    public HashSet<string> SectionPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets the bound configurations that are not sections, such as a configuration root, compared by reference.
+    /// </summary>
+    public HashSet<IConfiguration> Configurations { get; } =
+        new(ReferenceEqualityComparer.Instance);
 }
