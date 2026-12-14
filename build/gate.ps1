@@ -46,9 +46,8 @@ try {
     # PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt once.
     ./build/Assert-ApiMap.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    # No line a branch adds or changes in a C# file nests a call inside another call's arguments (AGENTS.md). The
-    # check's rules are tested offline first, so a rule broken in build/Assert-NestedCalls.ps1 fails here instead of
-    # passing every argument.
+    # No C# file nests a call inside another call's arguments (AGENTS.md). The check's rules are tested offline first,
+    # so a rule broken in build/Assert-NestedCalls.ps1 fails here instead of passing every argument.
     ./build/Test-AssertNestedCalls.ps1
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     ./build/Assert-NestedCalls.ps1

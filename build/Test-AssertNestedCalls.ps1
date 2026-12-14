@@ -6,14 +6,14 @@
 .SYNOPSIS
     Tests build/Assert-NestedCalls.ps1 against fixture repositories, offline.
 .DESCRIPTION
-    Each case builds a Git repository whose first commit, tagged base, holds src/Sample.cs with a nested call on line
-    9, changes that file or adds one, and runs the check with -Base base. A line added with no nested call passes, and
-    line 9, which the change leaves as it was, is not reported; a call, a new X(...), an object initializer, a
-    target-typed new(...), an operand and an interpolation hole in an added argument each fail; a lambda's body,
-    nameof(...) and a field's initializer pass; a committed change fails as an uncommitted one does, and so does a
-    change to a file whose name has a space; a file Git does not track is checked whole; and a file that does not
-    parse, no commit to compare with and a folder that is not a repository each fail. Each case checks the exit code
-    and every line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
+    Each case builds a Git repository whose one commit holds src/Sample.cs, which nests no call, and a .gitignore that
+    ignores *.g.cs, then changes that file, deletes it or adds one, and runs the check. A file with no nested call
+    passes; a call, a new X(...), an object initializer, a target-typed new(...), an operand and an interpolation hole
+    in an argument each fail; a lambda's body, nameof(...) and a field's initializer pass; a nested call in a committed
+    file fails as one in a changed file does, and so does one in a file whose name has a space; a file Git does not
+    track is checked, and a file Git ignores and a tracked file deleted from the working tree are left alone; and a
+    file that does not parse and a folder that is not a repository each fail. Each case checks the exit code and every
+    line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-NestedCalls.ps1'
@@ -27,12 +27,12 @@ $sample = @(
     ''
     '    public void Run(int[] parts)'
     '    {'
-    '        Use(Build(1));'
+    '        Use(1);'
     '    }'
     '}'
     ''
 ) -join "`n"
-$older = '        Use(Build(1));'
+$anchor = '        Use(1);'
 $hint = 'nests a call; hoist it into a named local'
 
 # Runs git in the fixture, and stops the case when it fails.
@@ -41,9 +41,9 @@ function Invoke-Git([string]$Root) {
     if ($LASTEXITCODE) { throw "git $($args -join ' ') failed" }
 }
 
-# $Find and $Replace change src/<SampleName> after the base commit, src/Sample.cs unless -SampleName names another
-# file; $File and $Text add a file Git does not track; -Commit commits the change. -NoBase runs the check without
-# -Base, and -NoRepository runs it on a plain folder. In $Problems, <root> stands for the fixture's folder.
+# $Find and $Replace change src/<SampleName> after the commit, src/Sample.cs unless -SampleName names another file;
+# -Delete deletes it; $File and $Text add a file Git does not track; -Commit commits the change. -NoRepository runs the
+# check on a plain folder. In $Problems, <root> stands for the fixture's folder.
 function Invoke-Case {
     param(
         [string]$Name,
@@ -53,8 +53,8 @@ function Invoke-Case {
         [string]$File = '',
         [string]$Text = '',
         [string[]]$Problems = @(),
+        [switch]$Delete,
         [switch]$Commit,
-        [switch]$NoBase,
         [switch]$NoRepository
     )
     $root = Join-Path ([IO.Path]::GetTempPath()) "nested-calls-test-$([guid]::NewGuid().ToString('N'))"
@@ -62,17 +62,18 @@ function Invoke-Case {
     try {
         $path = Join-Path $root "src/$SampleName"
         [IO.File]::WriteAllText($path, $sample, $utf8)
+        [IO.File]::WriteAllText((Join-Path $root '.gitignore'), "*.g.cs`n", $utf8)
         if (-not $NoRepository) {
             Invoke-Git $root init -q
             Invoke-Git $root add -A
             Invoke-Git $root commit -q -m base
-            Invoke-Git $root tag base
         }
         if ($Find) {
             $content = [IO.File]::ReadAllText($path)
             if (-not $content.Contains($Find)) { throw "the fixture has no '$Find'" }
             [IO.File]::WriteAllText($path, $content.Replace($Find, $Replace), $utf8)
         }
+        if ($Delete) { Remove-Item -LiteralPath $path }
         if ($File) { [IO.File]::WriteAllText((Join-Path $root $File), $Text, $utf8) }
         if ($Commit) {
             Invoke-Git $root add -A
@@ -80,7 +81,6 @@ function Invoke-Case {
         }
 
         $arguments = @('-NoProfile', '-NonInteractive', '-File', $script, '-Root', $root)
-        if (-not $NoBase) { $arguments += '-Base', 'base' }
         # A child pwsh, as build/Test-AssertApiMap.ps1 runs its check: the check's exit stays out of this session, and
         # its exit code is the process's. Only its output is compared: what it writes to stderr is shown when a case
         # fails.
@@ -100,11 +100,12 @@ function Invoke-Case {
     Write-Host "ok: $Name"
 }
 
-# The change that adds $Line after the older nested call, as line 10.
-function Add-Line([string]$Line) { @{ Find = $older; Replace = "$older`n        $Line" } }
+# The change that adds $Line after the sample's call, as line 10.
+function Add-Line([string]$Line) { @{ Find = $anchor; Replace = "$anchor`n        $Line" } }
 
+Invoke-Case 'a file with no nested call passes'
 $case = Add-Line 'var size = Build(2);'
-Invoke-Case 'an added line with no nested call passes, and the older one is not reported' @case
+Invoke-Case 'a call outside an argument passes' @case
 $case = Add-Line 'Assert.Equal(expected, Build(2));'
 Invoke-Case 'a call in an argument fails' @case -Problems "Nested calls: src/Sample.cs:10: the argument Build(2) $hint"
 $case = Add-Line 'Use(new Widget(2));'
@@ -126,17 +127,17 @@ $case = Add-Line 'Use(nameof(Build));'
 Invoke-Case 'nameof is no call' @case
 Invoke-Case 'a field''s initializer is left alone' -Find 'Field = 1;' -Replace 'Field = Use(Build(1));'
 $case = Add-Line 'Use(Build(2));'
-Invoke-Case 'a committed change fails' @case -Commit -Problems "Nested calls: src/Sample.cs:10: the argument Build(2) $hint"
-Invoke-Case 'a changed file whose name has a space is checked' @case -SampleName 'Sample copy.cs' `
+Invoke-Case 'a committed file is checked' @case -Commit -Problems "Nested calls: src/Sample.cs:10: the argument Build(2) $hint"
+Invoke-Case 'a file whose name has a space is checked' @case -Commit -SampleName 'Sample copy.cs' `
     -Problems "Nested calls: src/Sample copy.cs:10: the argument Build(2) $hint"
 $added = "namespace Fixture;`n`ninternal static class Added`n{`n    public static void Run() => Use(Build(3));`n}`n"
-Invoke-Case 'a file Git does not track is checked whole' -File 'src/Added.cs' -Text $added `
+Invoke-Case 'a file Git does not track is checked' -File 'src/Added.cs' -Text $added `
     -Problems "Nested calls: src/Added.cs:5: the argument Build(3) $hint"
+Invoke-Case 'a file Git ignores is left alone' -File 'src/Added.g.cs' -Text $added
+Invoke-Case 'a tracked file deleted from the working tree is left alone' -Delete
 $case = Add-Line 'Use(;'
 Invoke-Case 'a file that does not parse fails' @case `
     -Problems 'Nested calls: src/Sample.cs does not parse, so its arguments were not checked'
-Invoke-Case 'no commit to compare with fails' -NoBase `
-    -Problems 'Nested calls: there is no origin/HEAD or origin/main or origin/master to compare with: fetch the default branch, or name a commit with -Base'
 Invoke-Case 'a folder that is not a repository fails' -NoRepository `
     -Problems 'Nested calls: <root> is not the root of a Git repository'
 # Every case passed. The last one left the check's exit code, 1, in $LASTEXITCODE, which a caller may read.
