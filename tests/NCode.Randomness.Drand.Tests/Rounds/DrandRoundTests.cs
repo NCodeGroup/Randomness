@@ -10,6 +10,8 @@ using NCode.Randomness.Drand.Tests.TestDrand;
 
 namespace NCode.Randomness.Drand.Tests.Rounds;
 
+// DrandRound.Verify's tests on the quicknet chain cover UnchainedG1Scheme, the scheme it hands quicknet's rounds to;
+// ChainedG2SchemeTests covers the default chain's scheme through the same method.
 public class DrandRoundTests
 {
     private const long FirstFixtureRound = 1000;
@@ -159,7 +161,7 @@ public class DrandRoundTests
             DrandRound.Verify(json, DrandChain.Quicknet)
         );
 
-        Assert.Contains("identity", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("The signature of round 1000 is the identity.", exception.Message);
     }
 
     [Fact]

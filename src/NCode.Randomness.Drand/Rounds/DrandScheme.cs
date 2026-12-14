@@ -7,18 +7,11 @@ namespace NCode.Randomness.Drand.Rounds;
 
 /// <summary>
 /// The signature scheme of a drand chain: how long a round's signature is, and how it verifies against the chain's
-/// pinned group public key. It words the refusals every scheme shares, so a refusal reads the same on every chain.
+/// pinned group public key. It words the refusal every scheme shares, of a signature that does not verify, so it reads
+/// the same on every chain.
 /// </summary>
 internal abstract class DrandScheme
 {
-    /// <summary>
-    /// Creates the exception that refuses a round whose signature is the identity of the scheme's group.
-    /// </summary>
-    /// <param name="round">The round number.</param>
-    /// <returns>The exception to throw.</returns>
-    protected static DrandFormatException SignatureIsIdentity(long round) =>
-        new($"The signature of round {round} is the identity.");
-
     /// <summary>
     /// Creates the exception that refuses a round whose signature does not verify against the chain's pinned group
     /// public key.

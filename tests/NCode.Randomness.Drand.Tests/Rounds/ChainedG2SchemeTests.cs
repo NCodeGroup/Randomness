@@ -9,6 +9,8 @@ using NCode.Randomness.Drand.Tests.TestDrand;
 
 namespace NCode.Randomness.Drand.Tests.Rounds;
 
+// ChainedG2Scheme is tested through DrandRound.Verify, its only caller, with round documents of the default chain:
+// DrandRound reads the signature at the scheme's length and hands the scheme the document, so these tests cover both.
 public class ChainedG2SchemeTests
 {
     private static JsonElement Parse(string json)
@@ -124,10 +126,11 @@ public class ChainedG2SchemeTests
         Assert.Contains("not a point of G2", exception.Message, StringComparison.Ordinal);
     }
 
-    // The library refuses the identity's encoding as it decodes it, so the scheme reports it as not a point of G2;
-    // were the library to decode it, the scheme would report it as the identity.
+    // The library refuses the identity's encoding as it decodes it, with ArithmeticException, so the scheme has no
+    // identity check of its own. Were a later version of the library to decode it, the pairing would refuse it
+    // instead, and this test would fail on the message.
     [Fact]
-    public void Verify_WithIdentitySignature_Throws()
+    public void Verify_WithIdentityEncoding_ThrowsNotAPointOfG2()
     {
         var previous = MemberOf(2, "previous_signature");
         var signature = "c0" + new string('0', 190);
@@ -135,7 +138,8 @@ public class ChainedG2SchemeTests
 
         var exception = AssertRejected(text, DrandChain.Default);
 
-        Assert.Contains("The signature of round 2 is", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("The signature of round 2 is not a point of G2.", exception.Message);
+        Assert.IsType<ArithmeticException>(exception.InnerException);
     }
 
     [Fact]

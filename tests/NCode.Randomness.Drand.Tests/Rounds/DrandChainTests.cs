@@ -75,6 +75,16 @@ public class DrandChainTests
     }
 
     [Fact]
+    public void Default_Scheme_IsTheChainedSchemeTheSavedInfoDocumentNames()
+    {
+        var info = JsonElement.Parse(DrandFixtures.DefaultInfo);
+        var schemeId = info.GetProperty("schemeID").GetString();
+
+        Assert.Equal("pedersen-bls-chained", schemeId);
+        Assert.IsType<ChainedG2Scheme>(DrandChain.Default.Scheme);
+    }
+
+    [Fact]
     public void Default_TimeOfLatestFixtureRound_ReturnsItsTimestamp()
     {
         var actual = DrandChain.Default.TimeOf(DrandFixtures.DefaultLatestRound);

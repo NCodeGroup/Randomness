@@ -72,8 +72,8 @@ internal class ChainedG2Scheme(G1Affine publicKey) : DrandScheme
     /// <param name="round">The round number.</param>
     /// <param name="signature">The 96-byte signature.</param>
     /// <exception cref="DrandFormatException">
-    /// The previous signature is missing or malformed, or the signature is not a point of G2, is the identity, or does
-    /// not verify.
+    /// The previous signature is missing or malformed, or the signature is not a point of G2 other than the identity,
+    /// or it does not verify.
     /// </exception>
     public override void Verify(JsonElement json, long round, ReadOnlySpan<byte> signature)
     {
@@ -86,18 +86,15 @@ internal class ChainedG2Scheme(G1Affine publicKey) : DrandScheme
             point = G2Affine.FromCompressed(signature);
         }
         // The library throws FormatException for a point outside G2 and ArithmeticException for an x coordinate
-        // with no point on the curve, as for the identity's encoding, whose x of zero has none.
+        // with no point on the curve, as the identity's encoding has: its x of zero has none. No point the library
+        // decodes is the identity, so the scheme checks for none; were a later version to decode it, the pairing
+        // would still refuse it, since e(g1, identity) is one and e(key, H(message)) is not.
         catch (Exception exception) when (exception is FormatException or ArithmeticException)
         {
             throw new DrandFormatException(
                 $"The signature of round {round} is not a point of G2.",
                 exception
             );
-        }
-
-        if (point.IsIdentity)
-        {
-            throw SignatureIsIdentity(round);
         }
 
         var key = PublicKey;

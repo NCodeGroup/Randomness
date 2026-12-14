@@ -8,26 +8,69 @@ namespace NCode.Randomness.Drand.Tests;
 
 public class DrandDefaultChainTests
 {
-    #region Constants Tests
-
-    [Fact]
-    public void Constants_MatchTheSavedInfoDocument()
+    private static JsonElement InfoMember(string name)
     {
         var info = JsonElement.Parse(DrandFixtures.DefaultInfo);
-        var publicKey = info.GetProperty("public_key").GetString();
-        var hash = info.GetProperty("hash").GetString();
-        var period = info.GetProperty("period").GetInt32();
-        var genesisTime = info.GetProperty("genesis_time").GetInt64();
-        var scheme = info.GetProperty("schemeID").GetString();
-        var beaconId = info.GetProperty("metadata").GetProperty("beaconID").GetString();
+        return info.GetProperty(name);
+    }
+
+    #region BeaconName Tests
+
+    [Fact]
+    public void BeaconName_Always_IsDrandDefault()
+    {
+        Assert.Equal("drand-default", DrandDefaultChain.BeaconName);
+    }
+
+    #endregion
+
+    #region ChainHash Tests
+
+    [Fact]
+    public void ChainHash_Always_MatchesTheSavedInfoDocumentOfTheDefaultBeacon()
+    {
+        var metadata = InfoMember("metadata");
+        var beaconId = metadata.GetProperty("beaconID").GetString();
+        var hash = InfoMember("hash").GetString();
+
+        Assert.Equal("default", beaconId);
+        Assert.Equal(DrandDefaultChain.ChainHash, hash);
+    }
+
+    #endregion
+
+    #region PublicKey Tests
+
+    [Fact]
+    public void PublicKey_Always_MatchesTheSavedInfoDocument()
+    {
+        var publicKey = InfoMember("public_key").GetString();
 
         Assert.Equal(DrandDefaultChain.PublicKey, publicKey);
-        Assert.Equal(DrandDefaultChain.ChainHash, hash);
-        Assert.Equal(DrandDefaultChain.Period, period);
+    }
+
+    #endregion
+
+    #region GenesisTime Tests
+
+    [Fact]
+    public void GenesisTime_Always_MatchesTheSavedInfoDocument()
+    {
+        var genesisTime = InfoMember("genesis_time").GetInt64();
+
         Assert.Equal(DrandDefaultChain.GenesisTime, genesisTime);
-        Assert.Equal("pedersen-bls-chained", scheme);
-        Assert.Equal("default", beaconId);
-        Assert.Equal("drand-default", DrandDefaultChain.BeaconName);
+    }
+
+    #endregion
+
+    #region Period Tests
+
+    [Fact]
+    public void Period_Always_MatchesTheSavedInfoDocument()
+    {
+        var period = InfoMember("period").GetInt32();
+
+        Assert.Equal(DrandDefaultChain.Period, period);
     }
 
     #endregion

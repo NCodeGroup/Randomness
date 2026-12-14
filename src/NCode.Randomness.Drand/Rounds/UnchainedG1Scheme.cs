@@ -57,7 +57,7 @@ internal class UnchainedG1Scheme(G2Affine publicKey) : DrandScheme
 
         if (point.IsIdentity)
         {
-            throw SignatureIsIdentity(round);
+            throw new DrandFormatException($"The signature of round {round} is the identity.");
         }
 
         var key = PublicKey;

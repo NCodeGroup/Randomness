@@ -89,6 +89,16 @@ public class DrandRoundsTests
         Assert.Equal("chainHash", exception.ParamName);
     }
 
+    [Fact]
+    public void RoundAt_WithNullChainHash_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            DrandRounds.RoundAt(null!, DrandFixtures.LatestTimestamp)
+        );
+
+        Assert.Equal("chainHash", exception.ParamName);
+    }
+
     #endregion
 
     #region TimeOf Tests
@@ -146,6 +156,14 @@ public class DrandRoundsTests
         var hash = new string('0', 64);
 
         var exception = Assert.Throws<ArgumentException>(() => DrandRounds.TimeOf(hash, 1));
+
+        Assert.Equal("chainHash", exception.ParamName);
+    }
+
+    [Fact]
+    public void TimeOf_WithNullChainHash_Throws()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => DrandRounds.TimeOf(null!, 1));
 
         Assert.Equal("chainHash", exception.ParamName);
     }

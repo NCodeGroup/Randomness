@@ -300,6 +300,70 @@ public class DrandRandomnessBuilderExtensionsTests
         Assert.Contains("Unknown", exception.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AddDrandBeacon_WithNullBuilder_Throws()
+    {
+        IRandomnessBuilder builder = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() => builder.AddDrandBeacon());
+
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDrandBeacon_WithConfigureAndNullBuilder_Throws()
+    {
+        IRandomnessBuilder builder = null!;
+        Action<DrandBeaconOptions> configure = static _ => { };
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDrandBeacon(configure)
+        );
+
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDrandBeacon_WithConfigurationAndNullBuilder_Throws()
+    {
+        IRandomnessBuilder builder = null!;
+        var configuration = new ConfigurationBuilder().Build();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDrandBeacon(configuration)
+        );
+
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDrandBeacon_WithNullConfigure_Throws()
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddRandomness();
+        Action<DrandBeaconOptions> configure = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDrandBeacon(configure)
+        );
+
+        Assert.Equal("configure", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDrandBeacon_WithNullConfiguration_Throws()
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddRandomness();
+        IConfiguration configuration = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDrandBeacon(configuration)
+        );
+
+        Assert.Equal("configuration", exception.ParamName);
+    }
+
     #endregion
 
     #region AddDrandDefaultChainBeacon Tests
@@ -332,14 +396,14 @@ public class DrandRandomnessBuilderExtensionsTests
         await using var provider = services.BuildServiceProvider(providerOptions);
 
         var names = provider.GetServices<IRandomnessBeacon>().Select(static beacon => beacon.Name);
-        var apis = services.Count(static descriptor => descriptor.ServiceType == typeof(DrandApi));
-        var validators = services.Count(static descriptor =>
+        var apis = services.Where(static descriptor => descriptor.ServiceType == typeof(DrandApi));
+        var validators = services.Where(static descriptor =>
             descriptor.ServiceType == typeof(IValidateOptions<DrandBeaconOptions>)
         );
 
         Assert.Equal([DrandDefaults.BeaconName, DrandDefaultChain.BeaconName], names);
-        Assert.Equal(1, apis);
-        Assert.Equal(1, validators);
+        Assert.Single(apis);
+        Assert.Single(validators);
     }
 
     [Fact]
@@ -578,6 +642,72 @@ public class DrandRandomnessBuilderExtensionsTests
             exception.Message,
             StringComparison.Ordinal
         );
+    }
+
+    [Fact]
+    public void AddDrandDefaultChainBeacon_WithNullBuilder_Throws()
+    {
+        IRandomnessBuilder builder = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDrandDefaultChainBeacon()
+        );
+
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDrandDefaultChainBeacon_WithConfigureAndNullBuilder_Throws()
+    {
+        IRandomnessBuilder builder = null!;
+        Action<DrandBeaconOptions> configure = static _ => { };
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDrandDefaultChainBeacon(configure)
+        );
+
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDrandDefaultChainBeacon_WithConfigurationAndNullBuilder_Throws()
+    {
+        IRandomnessBuilder builder = null!;
+        var configuration = new ConfigurationBuilder().Build();
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDrandDefaultChainBeacon(configuration)
+        );
+
+        Assert.Equal("builder", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDrandDefaultChainBeacon_WithNullConfigure_Throws()
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddRandomness();
+        Action<DrandBeaconOptions> configure = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDrandDefaultChainBeacon(configure)
+        );
+
+        Assert.Equal("configure", exception.ParamName);
+    }
+
+    [Fact]
+    public void AddDrandDefaultChainBeacon_WithNullConfiguration_Throws()
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddRandomness();
+        IConfiguration configuration = null!;
+
+        var exception = Assert.Throws<ArgumentNullException>(() =>
+            builder.AddDrandDefaultChainBeacon(configuration)
+        );
+
+        Assert.Equal("configuration", exception.ParamName);
     }
 
     #endregion
