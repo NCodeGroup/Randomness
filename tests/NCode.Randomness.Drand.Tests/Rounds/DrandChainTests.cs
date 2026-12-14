@@ -105,4 +105,71 @@ public class DrandChainTests
     }
 
     #endregion
+
+    #region RoundAt Tests
+
+    [Fact]
+    public void RoundAt_WithGenesis_ReturnsFirstRound()
+    {
+        var genesis = new DateTimeOffset(2023, 8, 23, 15, 9, 27, TimeSpan.Zero);
+
+        var actual = DrandChain.Quicknet.RoundAt(genesis);
+
+        Assert.Equal(1, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithLastTickBeforeNextRound_ReturnsEarlierRound()
+    {
+        var time = DrandFixtures.LatestTimestamp.AddSeconds(DrandDefaults.Period).AddTicks(-1);
+
+        var actual = DrandChain.Quicknet.RoundAt(time);
+
+        Assert.Equal(DrandFixtures.LatestRound, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithTimeOfNextRound_ReturnsNextRound()
+    {
+        var time = DrandFixtures.LatestTimestamp.AddSeconds(DrandDefaults.Period);
+
+        var actual = DrandChain.Quicknet.RoundAt(time);
+
+        Assert.Equal(DrandFixtures.LatestRound + 1, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithOffset_ReturnsRoundOfSameInstant()
+    {
+        var time = new DateTimeOffset(2026, 11, 25, 16, 30, 31, TimeSpan.FromHours(2));
+
+        var actual = DrandChain.Quicknet.RoundAt(time);
+
+        Assert.Equal(DrandFixtures.LatestRound, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithMaxValue_ReturnsMaxRound()
+    {
+        var chain = DrandChain.Quicknet;
+
+        var actual = chain.RoundAt(DateTimeOffset.MaxValue);
+
+        Assert.Equal(chain.MaxRound, actual);
+    }
+
+    [Fact]
+    public void RoundAt_WithTickBeforeGenesis_Throws()
+    {
+        var genesis = new DateTimeOffset(2023, 8, 23, 15, 9, 27, TimeSpan.Zero);
+        var time = genesis.AddTicks(-1);
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            DrandChain.Quicknet.RoundAt(time)
+        );
+
+        Assert.Equal("time", exception.ParamName);
+    }
+
+    #endregion
 }

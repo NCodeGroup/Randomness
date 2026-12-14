@@ -74,4 +74,20 @@ internal sealed class DrandChain(string hash, G2Affine publicKey, long genesisTi
 
         return DateTimeOffset.FromUnixTimeSeconds(GenesisTime + (round - 1) * Period);
     }
+
+    /// <summary>
+    /// Gets the round due at a time: the last round whose time is at or before it,
+    /// floor((time - genesis) / period) + 1, computed from the instant's ticks, whatever the time's offset.
+    /// </summary>
+    /// <param name="time">The time, at or after the genesis time.</param>
+    /// <returns>The round due at <paramref name="time"/>, from 1 to <see cref="MaxRound"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="time"/> is before the genesis time.</exception>
+    public long RoundAt(DateTimeOffset time)
+    {
+        var genesis = DateTimeOffset.FromUnixTimeSeconds(GenesisTime);
+        ArgumentOutOfRangeException.ThrowIfLessThan(time, genesis);
+
+        var elapsedTicks = time.UtcTicks - genesis.UtcTicks;
+        return elapsedTicks / (Period * TimeSpan.TicksPerSecond) + 1;
+    }
 }
