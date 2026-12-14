@@ -86,12 +86,10 @@ internal static class JwsRs256
         }
 
         var modulusText = jwk.Get<IpldString>("n").Value;
+        var modulus = DecodePart(modulusText, "n");
         var exponentText = jwk.Get<IpldString>("e").Value;
-        var parameters = new RSAParameters
-        {
-            Modulus = DecodePart(modulusText, "n"),
-            Exponent = DecodePart(exponentText, "e"),
-        };
+        var exponent = DecodePart(exponentText, "e");
+        var parameters = new RSAParameters { Modulus = modulus, Exponent = exponent };
         var key = RSA.Create();
         try
         {
