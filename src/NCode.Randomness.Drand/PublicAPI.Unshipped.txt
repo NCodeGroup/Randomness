@@ -1,16 +1,1 @@
 #nullable enable
-NCode.Randomness.Drand.DrandDefaultChain
-const NCode.Randomness.Drand.DrandDefaultChain.BeaconName = "drand-default" -> string!
-const NCode.Randomness.Drand.DrandDefaultChain.ChainHash = "8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce" -> string!
-const NCode.Randomness.Drand.DrandDefaultChain.GenesisTime = 1595431050 -> long
-const NCode.Randomness.Drand.DrandDefaultChain.Period = 30 -> int
-const NCode.Randomness.Drand.DrandDefaultChain.PublicKey = "868f005eb8e6e4ca0a47c8a77ceaa5309a47978a7c71bc5cce96366b5d7a569937c529eeda66c7293784a9402801af31" -> string!
-NCode.Randomness.Drand.DrandRoundVerifier.DrandRoundVerifier(string! chainHash) -> void
-NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandDefaultChainBeacon() -> NCode.Randomness.IRandomnessBuilder!
-NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandDefaultChainBeacon(Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!
-NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.extension(NCode.Randomness.IRandomnessBuilder!).AddDrandDefaultChainBeacon(System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!
-static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder) -> NCode.Randomness.IRandomnessBuilder!
-static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> NCode.Randomness.IRandomnessBuilder!
-static NCode.Randomness.Drand.DrandRandomnessBuilderExtensions.AddDrandDefaultChainBeacon(this NCode.Randomness.IRandomnessBuilder! builder, System.Action<NCode.Randomness.Drand.DrandBeaconOptions!>! configure) -> NCode.Randomness.IRandomnessBuilder!
-static NCode.Randomness.Drand.DrandRounds.RoundAt(string! chainHash, System.DateTimeOffset time) -> long
-static NCode.Randomness.Drand.DrandRounds.TimeOf(string! chainHash, long round) -> System.DateTimeOffset
