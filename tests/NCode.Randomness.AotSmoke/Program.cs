@@ -11,6 +11,8 @@ using NCode.Randomness.Drand;
 using NCode.Randomness.Nist;
 using Recorded;
 
+const long drandRoundNumber = 34271222;
+var drandDocumentName = $"public-{drandRoundNumber}.json";
 var certificateId = NistDefaults.CertificateIds[0];
 var settings = new Dictionary<string, string?>
 {
@@ -37,7 +39,7 @@ services
     .AddDrandBeacon(drandSection);
 services
     .AddHttpClient(DrandDefaults.HttpClientName)
-    .ConfigurePrimaryHttpMessageHandler(() => new RecordedDrandHandler());
+    .ConfigurePrimaryHttpMessageHandler(() => new RecordedDrandHandler(drandDocumentName));
 var providerOptions = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
 await using var provider = services.BuildServiceProvider(providerOptions);
 
@@ -151,9 +153,9 @@ var nistPulseJson = RecordedDocuments.Nist("pulse-2043331.json");
 var nistPredecessorJson = RecordedDocuments.Nist("pulse-2043330.json");
 var nistCertificate = RecordedDocuments.Nist("certificate-5b6386e6.pem");
 var nistPulse = new NistPulseVerifier().Verify(nistPulseJson, nistPredecessorJson, nistCertificate);
-var drandRound = RecordedDocuments.Drand("public-34271222.json");
+var drandRound = RecordedDocuments.Drand(drandDocumentName);
 var drandPulse = new DrandRoundVerifier().Verify(drandRound);
-if (quantum.Round != 28297 || nistPulse.Round != 2043331 || drandPulse.Round != 34271222)
+if (quantum.Round != 28297 || nistPulse.Round != 2043331 || drandPulse.Round != drandRoundNumber)
 {
     Console.Error.WriteLine("Verifiers: a verified pulse has the wrong round.");
     return 1;
@@ -162,8 +164,8 @@ if (quantum.Round != 28297 || nistPulse.Round != 2043331 || drandPulse.Round != 
 var drandBeacon = provider
     .GetServices<IRandomnessBeacon>()
     .Single(beacon => beacon.Name == DrandDefaults.BeaconName);
-var fetched = await drandBeacon.GetPulseAsync(34271222, CancellationToken.None);
-if (fetched.Round != 34271222 || fetched.Id != drandPulse.Id)
+var fetched = await drandBeacon.GetPulseAsync(drandRoundNumber, CancellationToken.None);
+if (fetched.Round != drandRoundNumber || fetched.Id != drandPulse.Id)
 {
     Console.Error.WriteLine("Drand fetch: the beacon returned another pulse.");
     return 1;
