@@ -100,10 +100,6 @@ public class DrandRoundVerifierTests
         Assert.Equal(timestamp, pulse.Timestamp);
     }
 
-    #endregion
-
-    #region Default Chain Tests
-
     [Fact]
     public void Verify_WithDefaultChainRound_ReturnsTheVerifiedPulse()
     {

@@ -60,30 +60,6 @@ public class DrandLiveTests
         }
     }
 
-    #endregion
-
-    #region GetPulseAsync Tests
-
-    [LiveFact]
-    public async Task GetPulseAsync_AgainstDrand_VerifiesAPublishedRound()
-    {
-        var services = new ServiceCollection();
-        services.AddRandomness().AddDrandBeacon();
-        await using var provider = services.BuildServiceProvider();
-        var beacon = provider.GetRequiredService<DrandBeacon>();
-
-        var pulse = await beacon.GetPulseAsync(1000, CancellationToken.None);
-
-        var randomnessBytes = pulse.Randomness.ToArray();
-        var randomness = Convert.ToHexStringLower(randomnessBytes);
-
-        Assert.Equal(DrandFixtures.FirstRandomness, randomness);
-    }
-
-    #endregion
-
-    #region Default Chain Tests
-
     [LiveFact]
     public async Task GetLatestPulseAsync_OfTheDefaultChain_ReturnsARecentVerifiedPulse()
     {
@@ -93,17 +69,14 @@ public class DrandLiveTests
         var beacon = provider.GetRequiredService<DrandDefaultChainBeacon>();
 
         var pulse = await beacon.GetLatestPulseAsync(CancellationToken.None);
-        var first = await beacon.GetPulseAsync(1, CancellationToken.None);
 
         var age = DateTimeOffset.UtcNow - pulse.Timestamp;
         var earliest = TimeSpan.FromMinutes(-2);
         var latest = TimeSpan.FromMinutes(5);
-        var firstRandomness = Convert.ToHexStringLower(first.Randomness);
 
         Assert.InRange(age, earliest, latest);
         Assert.Equal(DrandDefaultChain.BeaconName, pulse.Beacon);
         Assert.Equal(DrandDefaultChain.ChainHash, pulse.Chain);
-        Assert.Equal(DrandFixtures.DefaultFirstRandomness, firstRandomness);
     }
 
     [LiveFact]
@@ -130,6 +103,41 @@ public class DrandLiveTests
 
             Assert.InRange(age, earliest, latest);
         }
+    }
+
+    #endregion
+
+    #region GetPulseAsync Tests
+
+    [LiveFact]
+    public async Task GetPulseAsync_AgainstDrand_VerifiesAPublishedRound()
+    {
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandBeacon();
+        await using var provider = services.BuildServiceProvider();
+        var beacon = provider.GetRequiredService<DrandBeacon>();
+
+        var pulse = await beacon.GetPulseAsync(1000, CancellationToken.None);
+
+        var randomnessBytes = pulse.Randomness.ToArray();
+        var randomness = Convert.ToHexStringLower(randomnessBytes);
+
+        Assert.Equal(DrandFixtures.FirstRandomness, randomness);
+    }
+
+    [LiveFact]
+    public async Task GetPulseAsync_OfTheDefaultChain_VerifiesRoundOne()
+    {
+        var services = new ServiceCollection();
+        services.AddRandomness().AddDrandDefaultChainBeacon();
+        await using var provider = services.BuildServiceProvider();
+        var beacon = provider.GetRequiredService<DrandDefaultChainBeacon>();
+
+        var pulse = await beacon.GetPulseAsync(1, CancellationToken.None);
+
+        var randomness = Convert.ToHexStringLower(pulse.Randomness);
+
+        Assert.Equal(DrandFixtures.DefaultFirstRandomness, randomness);
     }
 
     #endregion

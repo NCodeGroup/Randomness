@@ -47,40 +47,6 @@ public class DrandRoundsTests
         Assert.Equal(803_213_812L, actual);
     }
 
-    #endregion
-
-    #region TimeOf Tests
-
-    [Fact]
-    public void TimeOf_WithLatestRound_ReturnsLatestTimestamp()
-    {
-        var actual = DrandRounds.TimeOf(DrandFixtures.LatestRound);
-
-        Assert.Equal(DrandFixtures.LatestTimestamp, actual);
-    }
-
-    [Fact]
-    public void TimeOf_WithFutureRound_ReturnsItsTime()
-    {
-        var expected = new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
-        var actual = DrandRounds.TimeOf(803_213_812L);
-
-        Assert.Equal(expected, actual);
-    }
-
-    [Fact]
-    public void TimeOf_WithZero_Throws()
-    {
-        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => DrandRounds.TimeOf(0));
-
-        Assert.Equal("round", exception.ParamName);
-    }
-
-    #endregion
-
-    #region Chain Hash Tests
-
     [Fact]
     public void RoundAt_WithDefaultChainHash_ReturnsTheDefaultChainsRound()
     {
@@ -112,6 +78,48 @@ public class DrandRoundsTests
     }
 
     [Fact]
+    public void RoundAt_WithUnknownChainHash_Throws()
+    {
+        var hash = new string('0', 64);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            DrandRounds.RoundAt(hash, DrandFixtures.LatestTimestamp)
+        );
+
+        Assert.Equal("chainHash", exception.ParamName);
+    }
+
+    #endregion
+
+    #region TimeOf Tests
+
+    [Fact]
+    public void TimeOf_WithLatestRound_ReturnsLatestTimestamp()
+    {
+        var actual = DrandRounds.TimeOf(DrandFixtures.LatestRound);
+
+        Assert.Equal(DrandFixtures.LatestTimestamp, actual);
+    }
+
+    [Fact]
+    public void TimeOf_WithFutureRound_ReturnsItsTime()
+    {
+        var expected = new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var actual = DrandRounds.TimeOf(803_213_812L);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void TimeOf_WithZero_Throws()
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => DrandRounds.TimeOf(0));
+
+        Assert.Equal("round", exception.ParamName);
+    }
+
+    [Fact]
     public void TimeOf_WithDefaultChainHash_ReturnsTheDefaultChainsTime()
     {
         var actual = DrandRounds.TimeOf(
@@ -130,18 +138,6 @@ public class DrandRoundsTests
         var actual = DrandRounds.TimeOf(DrandDefaultChain.ChainHash, 1);
 
         Assert.Equal(expected, actual);
-    }
-
-    [Fact]
-    public void RoundAt_WithUnknownChainHash_Throws()
-    {
-        var hash = new string('0', 64);
-
-        var exception = Assert.Throws<ArgumentException>(() =>
-            DrandRounds.RoundAt(hash, DrandFixtures.LatestTimestamp)
-        );
-
-        Assert.Equal("chainHash", exception.ParamName);
     }
 
     [Fact]

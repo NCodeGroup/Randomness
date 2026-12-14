@@ -462,6 +462,7 @@ public class DrandRandomnessBuilderExtensionsTests
             StringComparison.Ordinal
         );
     }
+
     #endregion
 
     /// <summary>

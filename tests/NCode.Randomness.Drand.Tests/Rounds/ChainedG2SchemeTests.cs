@@ -9,7 +9,7 @@ using NCode.Randomness.Drand.Tests.TestDrand;
 
 namespace NCode.Randomness.Drand.Tests.Rounds;
 
-public class DrandDefaultChainRoundTests
+public class ChainedG2SchemeTests
 {
     private static JsonElement Parse(string json) =>
         JsonElement.Parse(

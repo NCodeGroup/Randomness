@@ -131,6 +131,7 @@ public class DrandChainTests
     }
 
     #endregion
+
     #region MaxRound Property Tests
 
     [Fact]
