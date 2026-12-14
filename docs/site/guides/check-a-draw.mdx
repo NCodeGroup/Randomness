@@ -29,6 +29,10 @@ Save every document byte for byte, exactly as the vendor's API served it, and pu
 <EntryField label="Verifier">`DrandRoundVerifier`</EntryField>
 <EntryField label="Documents">the round</EntryField>
 </EntryCard>
+<EntryCard title="`drand-default`">
+<EntryField label="Verifier">`DrandRoundVerifier`, constructed with `DrandDefaultChain.ChainHash`</EntryField>
+<EntryField label="Documents">the round</EntryField>
+</EntryCard>
 
 The CURBy chain is at `https://api.entwine.me/chains/<chain>`, its pulse at `.../chains/<chain>/pulses/<round>` and the predecessor at `.../chains/<chain>/pulses/<round - 1>`. A drand round is at `https://api.drand.sh/<chain hash>/public/<round>`. [Reproducible Draws](https://github.com/NCodeGroup/Randomness/blob/main/docs/draws.md) lists every URL, including the CURBy-Q and NIST documents.
 

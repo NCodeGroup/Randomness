@@ -21,10 +21,11 @@ Each beacon numbers its rounds and identifies a pulse its own way:
 | `curby-q` | the DIRNG round | the randomness pulse's CID |
 | `nist` | the pulse index, a pulse a minute | the pulse's output in uppercase hex |
 | `drand` | a round every 3 seconds | the round's signature in lowercase hex |
+| `drand-default` | a round every 30 seconds | the round's signature in lowercase hex |
 
 ## Commit to a drand round by its time
 
-drand's rounds are due on a fixed schedule, round 1 at its genesis and each later round 3 seconds after the one before, so a draw can commit to a time instead of a round number. `DrandRounds.RoundAt` gives the round due at a time, the last one due at or before it, and `DrandRounds.TimeOf` the time a round is due, which is its pulse's `Timestamp`. Once the time has passed, fetch the round as any other:
+Each drand chain's rounds are due on a fixed schedule, round 1 at its genesis and each later round one period after the one before: 3 seconds for the quicknet chain, which the beacon `drand` follows, and 30 seconds for drand's default chain, which the beacon `drand-default` follows. A draw can commit to a time instead of a round number. `DrandRounds.RoundAt` gives the round due at a time, the last one due at or before it, and `DrandRounds.TimeOf` the time a round is due, which is its pulse's `Timestamp`. Each also has an overload that takes a chain's hash first, such as `DrandRounds.RoundAt(DrandDefaultChain.ChainHash, time)` for the default chain; without one it takes the quicknet chain. Once the time has passed, fetch the round as any other:
 
 ```cs snippet=SiteRunAPublicDrawDrandRound
 ```

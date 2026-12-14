@@ -55,15 +55,17 @@ Each chain identifier is a Twine content identifier.
 
 ## RandomnessBeacons:Drand
 
+Both drand beacons, `drand` and `drand-default`, read this section, so registering both with one section binds it once.
+
 <EntryCard>
-<EntryField label="`BaseAddress`">Default: `https://api.drand.sh/`. The drand relay the beacon asks first.</EntryField>
-<EntryField label="`Mirrors`">Default: unset, which stands for `DrandDefaults.Mirrors`: `https://api2.drand.sh/`, `https://api3.drand.sh/` and `https://drand.cloudflare.com/`. The relays the beacon asks after `BaseAddress`, in order, when a relay answers anything short of a verified round. A list replaces the defaults, and an empty one, `[]`, asks `BaseAddress` alone. Each is an `https` address ending in `/`, with no user info, query or fragment; a relay listed twice, or equal to `BaseAddress`, is asked once.</EntryField>
+<EntryField label="`BaseAddress`">Default: `https://api.drand.sh/`. The drand relay the beacons ask first.</EntryField>
+<EntryField label="`Mirrors`">Default: unset, which stands for `DrandDefaults.Mirrors`: `https://api2.drand.sh/`, `https://api3.drand.sh/` and `https://drand.cloudflare.com/`. The relays the beacons ask after `BaseAddress`, in order, when a relay answers anything short of a verified round. A list replaces the defaults, and an empty one, `[]`, asks `BaseAddress` alone. Each is an `https` address ending in `/`, with no user info, query or fragment; a relay listed twice, or equal to `BaseAddress`, is asked once.</EntryField>
 <EntryField label="`MaxResponseBytes`">Default: `16384`. The most bytes read from one response. At least 1024.</EntryField>
 </EntryCard>
 
 ## HTTP clients
 
-Each adapter fetches through a named `HttpClient`: `NCode.Randomness.Curby`, `NCode.Randomness.Nist` and `NCode.Randomness.Drand`. The CURBy and NIST clients each have a standard resilience handler with a 10-second timeout for each attempt, 25 seconds in total, 2 retries, and a circuit breaker sampled over 60 seconds. The drand client gives each relay one attempt of 5 seconds and a circuit breaker of its own, sampled over 60 seconds, because the next relay is its retry, as [ADR-1021](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1021-drand-relays-are-tried-in-order-and-any-answer-short-of-a-verified-round-moves-to-the-next.md) decides. To route a beacon through a proxy or change the handler, configure the client of that name with `services.AddHttpClient`.
+Each adapter fetches through a named `HttpClient`: `NCode.Randomness.Curby`, `NCode.Randomness.Nist` and `NCode.Randomness.Drand`. The CURBy and NIST clients each have a standard resilience handler with a 10-second timeout for each attempt, 25 seconds in total, 2 retries, and a circuit breaker sampled over 60 seconds. The drand client, which both drand beacons share, gives each relay one attempt of 5 seconds and a circuit breaker of its own, sampled over 60 seconds, because the next relay is its retry, as [ADR-1021](https://github.com/NCodeGroup/Randomness/blob/main/docs/decisions/1021-drand-relays-are-tried-in-order-and-any-answer-short-of-a-verified-round-moves-to-the-next.md) decides. To route a beacon through a proxy or change the handler, configure the client of that name with `services.AddHttpClient`.
 
 ## Options in code
 

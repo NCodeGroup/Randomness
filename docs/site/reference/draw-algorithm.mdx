@@ -16,7 +16,7 @@ All lengths are counts of bytes. `LP(x)` is the 4-byte big-endian length of `x` 
 
 The algorithm instantiates HMAC_DRBG with HMAC-SHA-512 (NIST SP 800-90A Rev. 1, section 10.1.2), with:
 
-- *Entropy input:* the pulse's randomness. For CURBy, the 64-byte SHA3-512 digest in the pulse's CID; for CURBy-Q, beacon `curby-q`, the round's 64-byte `randomness`; for NIST, beacon `nist`, the pulse's 64-byte `outputValue`; for drand, beacon `drand`, the 32-byte SHA-256 of the round's signature.
+- *Entropy input:* the pulse's randomness. For CURBy, the 64-byte SHA3-512 digest in the pulse's CID; for CURBy-Q, beacon `curby-q`, the round's 64-byte `randomness`; for NIST, beacon `nist`, the pulse's 64-byte `outputValue`; for drand, beacons `drand` and `drand-default`, the 32-byte SHA-256 of the round's signature.
 - *Nonce:* `LP(beacon) || LP(chain) || round as an 8-byte big-endian integer || LP(pulse ID)`.
 - *Personalization string:* `LP("ncode-randomness-draw/1") || LP(context)`.
 
