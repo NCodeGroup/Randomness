@@ -51,8 +51,8 @@ public static class DrandDefaults
 
     /// <summary>
     /// Gets the base addresses of drand's other public relays, which the beacon asks in order after
-    /// <see cref="BaseAddress"/> when <see cref="DrandBeaconOptions.Mirrors"/> is <see langword="null"/>. Every round is
-    /// verified against <see cref="PublicKey"/>, so a relay can withhold or delay a round but never forge one.
+    /// <see cref="BaseAddress"/> when <see cref="DrandBeaconOptions.Mirrors"/> is <see langword="null"/>. Every round
+    /// is verified against <see cref="PublicKey"/>, so a relay can withhold or delay a round but never forge one.
     /// </summary>
     public static ImmutableArray<string> Mirrors { get; } =
     ["https://api2.drand.sh/", "https://api3.drand.sh/", "https://drand.cloudflare.com/"];
