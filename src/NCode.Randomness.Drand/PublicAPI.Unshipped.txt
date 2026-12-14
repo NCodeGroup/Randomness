@@ -1,4 +1,1 @@
 #nullable enable
-NCode.Randomness.Drand.DrandRounds
-static NCode.Randomness.Drand.DrandRounds.RoundAt(System.DateTimeOffset time) -> long
-static NCode.Randomness.Drand.DrandRounds.TimeOf(long round) -> System.DateTimeOffset
