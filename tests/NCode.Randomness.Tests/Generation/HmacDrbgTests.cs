@@ -15,24 +15,25 @@ public class HmacDrbgTests
     [MemberData(nameof(Vectors))]
     public void Generate_WithCavpVector_ReturnsExpectedBits(HmacDrbgVector vector)
     {
-        using var drbg = HmacDrbg.Instantiate(
-            Convert.FromHexString(vector.Entropy),
-            Convert.FromHexString(vector.Nonce),
-            Convert.FromHexString(vector.Personalization)
-        );
+        var entropy = Convert.FromHexString(vector.Entropy);
+        var nonce = Convert.FromHexString(vector.Nonce);
+        var personalization = Convert.FromHexString(vector.Personalization);
+        using var drbg = HmacDrbg.Instantiate(entropy, nonce, personalization);
         if (vector.ReseedEntropy.Length > 0)
         {
-            drbg.Reseed(
-                Convert.FromHexString(vector.ReseedEntropy),
-                Convert.FromHexString(vector.ReseedAdditional)
-            );
+            var reseedEntropy = Convert.FromHexString(vector.ReseedEntropy);
+            var reseedAdditional = Convert.FromHexString(vector.ReseedAdditional);
+            drbg.Reseed(reseedEntropy, reseedAdditional);
         }
 
         var output = new byte[256];
-        drbg.Generate(output, Convert.FromHexString(vector.Additional1));
-        drbg.Generate(output, Convert.FromHexString(vector.Additional2));
+        var additional1 = Convert.FromHexString(vector.Additional1);
+        drbg.Generate(output, additional1);
+        var additional2 = Convert.FromHexString(vector.Additional2);
+        drbg.Generate(output, additional2);
 
-        Assert.Equal(vector.Returned, Convert.ToHexStringLower(output));
+        var returned = Convert.ToHexStringLower(output);
+        Assert.Equal(vector.Returned, returned);
     }
 
     [Fact]
