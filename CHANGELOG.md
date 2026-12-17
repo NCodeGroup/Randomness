@@ -6,8 +6,91 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
+### Added
+
+- The drand adapter verifies rounds of drand's default chain as the beacon `drand-default`, which
+  `AddDrandDefaultChainBeacon()` registers beside the quicknet beacon `drand` or on its own, sharing the
+  `RandomnessBeacons:Drand` settings, relays and named client: each round's signature, a point of G2 over the SHA-256
+  of the previous round's signature and the round number, hashed to G2 as RFC 9380 `BLS12381G2_XMD:SHA-256_SSWU_RO_`
+  specifies, must verify against the chain's group public key, pinned with the chain's hash, genesis time and period
+  in `DrandDefaultChain`
+  ([#42](https://github.com/NCodeGroup/Randomness/issues/42),
+  [ADR-1020](docs/decisions/1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md)).
+- `new DrandRoundVerifier(chainHash)` verifies a saved round of the chain a hash names, quicknet or the default chain,
+  without the network, and `DrandRounds.RoundAt(chainHash, time)` and `DrandRounds.TimeOf(chainHash, round)` give
+  either chain's schedule
+  ([#42](https://github.com/NCodeGroup/Randomness/issues/42),
+  [ADR-1020](docs/decisions/1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md),
+  [ADR-1022](docs/decisions/1022-the-drand-round-due-at-a-time-is-computed-by-the-drand-package-and-the-core-gains-no-lookup-by-time.md)).
+
+### Fixed
+
+- Registering the drand beacons with one configuration section, such as `AddDrandBeacon(section)` twice or with
+  `AddDrandDefaultChainBeacon(section)`, binds it once, even when each registration gets the section from a
+  `GetSection` call of its own, so `DrandBeaconOptions.Mirrors` lists each configured relay once
+  ([#42](https://github.com/NCodeGroup/Randomness/issues/42)).
+- A quicknet round whose signature encodes an x coordinate with no point on the curve is reported as not a point of
+  G1, by the beacon and by `DrandRoundVerifier`, instead of as data that cannot be read
+  ([#42](https://github.com/NCodeGroup/Randomness/issues/42)).
+
+## [1.4.0] - 2026-12-14
+
+### Added
+
+- `DrandRounds.RoundAt` gives the drand quicknet round due at a time, the last round due at or before it, and
+  `DrandRounds.TimeOf` the time a round is due, so a draw can commit to a drand round by its time and fetch it as any
+  round by number; the guide to running a public draw shows how
+  ([#41](https://github.com/NCodeGroup/Randomness/issues/41),
+  [ADR-1022](docs/decisions/1022-the-drand-round-due-at-a-time-is-computed-by-the-drand-package-and-the-core-gains-no-lookup-by-time.md)).
+
+## [1.3.0] - 2026-12-14
+
+### Added
+
+- The drand beacon fails over between drand's relays: it asks `BaseAddress` first, then the relays of the
+  `RandomnessBeacons:Drand:Mirrors` setting, by default `DrandDefaults.Mirrors` (`https://api2.drand.sh/`,
+  `https://api3.drand.sh/` and `https://drand.cloudflare.com/`), one at a time, and returns the first round that
+  verifies, so a relay that is down, slow, lagging or serving data that fails verification costs one attempt
+  ([#40](https://github.com/NCodeGroup/Randomness/issues/40),
+  [ADR-1021](docs/decisions/1021-drand-relays-are-tried-in-order-and-any-answer-short-of-a-verified-round-moves-to-the-next.md)).
+
 ### Changed
 
+- The drand beacon's named client, `DrandDefaults.HttpClientName`, gives each relay one attempt of 5 seconds and a
+  circuit breaker of its own instead of three attempts within 25 seconds; a fetch that no relay serves has an
+  `AggregateException` of each relay's failure as its inner exception; and a host that lets only some hosts out
+  names its relays in `BaseAddress` and `Mirrors`, or sets `Mirrors` to `[]` to ask `BaseAddress` alone
+  ([#40](https://github.com/NCodeGroup/Randomness/issues/40),
+  [ADR-1021](docs/decisions/1021-drand-relays-are-tried-in-order-and-any-answer-short-of-a-verified-round-moves-to-the-next.md)).
+
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- Decision records for the drand adapter: drand's default chain as a beacon of its own beside quicknet, with evmnet
+  left out
+  ([ADR-1020](docs/decisions/1020-drands-default-chain-is-a-beacon-of-its-own-beside-quicknet-and-evmnet-is-left-out.md));
+  failover between drand's relays
+  ([ADR-1021](docs/decisions/1021-drand-relays-are-tried-in-order-and-any-answer-short-of-a-verified-round-moves-to-the-next.md));
+  and the round due at a time
+  ([ADR-1022](docs/decisions/1022-the-drand-round-due-at-a-time-is-computed-by-the-drand-package-and-the-core-gains-no-lookup-by-time.md))
+  ([#39](https://github.com/NCodeGroup/Randomness/issues/39)).
+- `./build/gate.ps1` checks that each decision link of the beacon matrix's data shows its record's number and title,
+  with `build/Assert-BeaconDecisions.ps1` ([#83](https://github.com/NCodeGroup/Randomness/issues/83)).
+- `NCode.Randomness`, `NCode.Randomness.Curby`, `NCode.Randomness.Nist` and `NCode.Randomness.Drand` are trimmable and
+  native AOT compatible: each sets `IsTrimmable` and `IsAotCompatible`, builds with no trim or AOT warning and binds its
+  configuration section with the configuration binding source generator, so an application that publishes with trimming
+  or `PublishAot` can use them. A smoke application, `tests/NCode.Randomness.AotSmoke`, runs every package under
+  `PublishAot`, and `./build/Test-Aot.ps1`, which CI runs, publishes and runs it
+  ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+- A guide, [Publish with trimming or native AOT](https://randomness.ncode.io/guides/publish-with-native-aot/), shows
+  what to set in an application and what to watch for.
+
+### Changed
+
+- Package validation compares each package with the published 1.1.0 package.
 - The comments in `.github/workflows/codeql.yml` and `.devcontainer/Dockerfile` wrap at 120 columns
   ([NCodeGroup/project-template#678](https://github.com/NCodeGroup/project-template/issues/678)).
 - `.github/workflows/code-review.yml` no longer carries ADR-0009's cooldown exception comment for NCode Review
@@ -27,6 +110,105 @@ All notable changes to this project are documented in this file. The format foll
   `.template/Publish-Release.ps1` publishes as the notes of the release its merge makes
   ([ADR-0081](docs/decisions/project-template/0081-changelog-entries-are-a-file-per-plan-and-the-merge-settles-the-version.md)).
 - The repository follows project-template v0.165.0.
+- The repository follows project-template v0.166.0, whose
+  `.template/Publish-Release.ps1 -Notes <version> -OutFile <file>` writes a release's notes from the changelog and
+  the entry files in `changelog.d/`
+  ([ADR-0087](docs/decisions/project-template/0087-notes-come-from-publish-release-and-release-none-folds-every-entry-file.md)).
+- The repository follows project-template v0.167.1, whose `/run-epic` asks once whether to run one pass or run on
+  autopilot, and whose `/ship-plan`, `/run-issues` and `/run-feedback` land a pull request that merged the default
+  branch in with a merge commit or a squash, never by rebasing
+  ([ADR-0088](docs/decisions/project-template/0088-the-epic-runner-asks-once-whether-to-run-one-pass-or-run-on-autopilot.md),
+  [ADR-0089](docs/decisions/project-template/0089-a-pull-request-holding-a-merge-of-the-default-branch-never-lands-by-rebasing.md)).
+- The repository follows project-template v0.173.0, whose Claude Code settings turn auto memory off, so a lesson no
+  change in hand can hold goes into an issue, whose planning commands stop on a story a `/run-epic` run holds, and
+  whose `.template/Test-MergeGate.ps1 -Landing -PullRequest <number>` counts the approver's approval of the head
+  where its secret can't be read; `CONTRIBUTING.md` and `AGENTS.md` name PowerShell 7.6 or later, which the
+  template's scripts require
+  ([ADR-0090](docs/decisions/project-template/0090-claude-codes-auto-memory-is-off-and-a-lesson-no-change-holds-is-an-issue.md),
+  [ADR-0091](docs/decisions/project-template/0091-the-landing-check-counts-the-approvers-approval-of-the-head-where-its-secret-cant-be-read.md)).
+- The repository follows project-template v0.175.0, whose commands, prompts and agents end by filing what their run
+  taught as issues, a problem with the template's own text in the repository the Landing section's new
+  `template-feedback` line names, whose plans file a follow-up in the repository whose files it changes, and whose
+  update names a package's `Description` or `PackageTags` only when the build lost it
+  ([ADR-0092](docs/decisions/project-template/0092-every-command-files-the-problems-and-lessons-of-its-run-as-issues.md),
+  [ADR-0093](docs/decisions/project-template/0093-a-follow-up-is-filed-in-the-repository-whose-files-it-changes.md),
+  [ADR-0158](docs/decisions/project-template/0158-package-metadata-drift-names-only-lost-metadata.md)).
+- The documentation site builds with NCodeGroup/docs v0.19.0, whose toolchain installs its packages with pnpm, and
+  `build/site.mjs` and `CONTRIBUTING.md` name its pnpm commands, `pnpm install --frozen-lockfile` and
+  `pnpm run browser`, for building the site locally
+  ([#62](https://github.com/NCodeGroup/Randomness/issues/62),
+  [ADR-1015](docs/decisions/1015-the-documentation-site-is-narrative-guides-built-by-a-shared-toolchain-outside-this-repository.md)).
+- The repository follows project-template v0.181.0, whose `build/dod.ps1` checks the Markdown links in a `Markdown`
+  stage when Node.js is on `PATH`, as CI's Markdown checks job does, whose commands recommend a merge only once every
+  check run on a pull request's head has passed and write `- Files: none` for a plan step that changes no file, and
+  whose decision records let the maintainer's word in a filter run's session authorize protected paths and set the
+  stack of a web frontend and of a documentation site
+  ([ADR-0094](docs/decisions/project-template/0094-a-maintainers-word-in-the-session-authorizes-protected-paths-in-a-filter-run.md),
+  [ADR-0095](docs/decisions/project-template/0095-a-web-frontend-uses-typescript-react-and-mui-and-a-documentation-site-uses-starlight.md)).
+- The documentation site is laid out on the NCodeGroup/docs v0.23.0 library master page: the toolchain draws the
+  landing page's hero, with the `dotnet add package NCode.Randomness` command, its sections, the package's badges,
+  "Find your situation" and the API map, every top-level group of the navigation stays open, and the site keeps only
+  its pages, samples, settings and the drawings it alone has
+  ([#65](https://github.com/NCodeGroup/Randomness/issues/65),
+  [ADR-1015](docs/decisions/1015-the-documentation-site-is-narrative-guides-built-by-a-shared-toolchain-outside-this-repository.md)).
+- The repository follows project-template v0.191.0, whose workflow plans on Opus and runs every other stage on
+  Sonnet, whose runs watch their pull requests and fix the conflicts, failing checks and review feedback that hold
+  them back, whose `dotnet pack` fails with `PT0205` on a packable project without a description of its own, whose
+  release plans from 1.0.0 on run `./build/Update-PublicApi.ps1 -Release`, whose baseline raise writes again the
+  suppressions a new major version needs and closes the raises a newer one replaces, and whose follow-ups only a
+  person can do are filed with the `needs-person` label
+  ([#68](https://github.com/NCodeGroup/Randomness/issues/68),
+  [ADR-0096](docs/decisions/project-template/0096-a-regenerated-copy-counts-as-its-source-and-a-filter-run-stops-on-its-own-protected-paths.md),
+  [ADR-0097](docs/decisions/project-template/0097-planning-runs-on-opus-and-every-other-stage-on-sonnet.md),
+  [ADR-0098](docs/decisions/project-template/0098-runs-watch-their-pull-requests-fix-what-blocks-them-and-run-independent-work-side-by-side.md),
+  [ADR-0099](docs/decisions/project-template/0099-epic-workers-reach-their-storys-repositories-and-person-only-work-stays-off-the-epic.md),
+  [ADR-0204](docs/decisions/project-template/0204-a-package-that-publishes-the-sdks-default-description-is-named.md),
+  [ADR-0205](docs/decisions/project-template/0205-a-package-without-a-description-of-its-own-fails-its-pack.md)).
+- The documentation site's entry and use cards are drawn flat, with a hairline edge and no shadow, as NCode Brand
+  draws a card, and its components read no token NCode Brand has retired, so the site builds with a toolchain that
+  vendors NCode Brand 0.25.0 ([#71](https://github.com/NCodeGroup/Randomness/issues/71)).
+- The repository follows project-template v0.203.0, whose plans record each issue they complete and the work only
+  a CI run can do, whose runs re-run each failed check once before judging it and ask NCode Review for a review
+  after answering one of its findings, whose `protected:yes` word authorizes protected paths from the start, whose
+  `required_checks` and `mutable_releases` answers record more of the repository's settings, and whose merge gate
+  counts a merge queue that merges one pull request at a time; its review workflow runs NCode Review v1.8.0
+  ([ADR-0900](docs/decisions/project-template/0900-the-templates-every-project-records-continue-from-0900.md),
+  [ADR-0901](docs/decisions/project-template/0901-a-protected-yes-word-in-the-request-authorizes-protected-paths-from-the-start.md),
+  [ADR-0902](docs/decisions/project-template/0902-the-shipped-commands-improve-through-measured-changes-to-their-text.md),
+  [ADR-0903](docs/decisions/project-template/0903-a-repositorys-answers-record-every-setting-the-baseline-takes-for-it.md),
+  [ADR-0904](docs/decisions/project-template/0904-a-public-repository-merges-through-a-merge-queue-and-a-high-churn-file-takes-the-paved-path.md)).
+- The repository follows project-template v0.205.0, whose commands run each stage on a general-purpose subagent
+  when a session can't start the repository's custom agents, whose `/ship-plan` waits for a release workflow run
+  still going on the merge commit before it tags or publishes, whose planning commands bring a plan branch up to
+  the default branch before they read code, and whose `/address-feedback` answers a review bot's finding that asks
+  for no change `Autopilot: not changed`; its Markdown check skips a fenced block indented under a list item, and
+  it takes in the template's record of its evals' sign-in to Claude
+  ([ADR-0905](docs/decisions/project-template/0905-the-evals-sign-in-to-claude-through-workload-identity-federation.md)).
+- `AGENTS.md`'s Landing section says `pre-release: tracked`, as the project has released 1.0.0 and 1.1.0, so
+  reviews and agents read the changelog as one that tracks every change, not as a pre-release catalog
+  ([#67](https://github.com/NCodeGroup/Randomness/issues/67),
+  [ADR-0015](docs/decisions/project-template/0015-a-pre-release-project-describes-the-product-as-it-is.md)).
+- The changelog has a section for each release from 0.2.0 to 0.5.3, so it covers every release of the packages
+  ([#80](https://github.com/NCodeGroup/Randomness/issues/80)).
+- The repository follows project-template v0.208.0, whose Copilot skills longer than one read are split into parts in
+  their own `references/` folders, whose Claude Code commands `/plan-fable` and `/replan-fable` plan and re-plan on
+  Fable for the rare plan that needs very deep thinking, whose `Get-PlanState.ps1` prints `protected-paths` for
+  `/ship-plan`, whose `/ship-plan` takes the extra instruction `answered`, and whose Best Practices check answers
+  `dynamic_analysis_unsafe` by looking for `unsafe` code
+  ([ADR-0906](docs/decisions/project-template/0906-a-shipped-skill-longer-than-one-read-is-split-into-parts-in-its-own-folder.md),
+  [ADR-0907](docs/decisions/project-template/0907-a-split-skills-files-keep-within-a-read-limit-and-a-split-proves-its-text-unchanged.md),
+  [ADR-0908](docs/decisions/project-template/0908-a-person-starts-plan-fable-and-replan-fable-to-plan-on-fable.md)).
+- The beacon matrix on the documentation site shows each beacon's decision as `ADR-<number>: <title>`, and the site
+  is built with NCodeGroup/docs v0.27.0, which shows a decision record's title on each link to it from a page
+  ([#83](https://github.com/NCodeGroup/Randomness/issues/83)).
+- `AGENTS.md` asks for Markdown files with LF line endings and a line break after the last line, which the gate's
+  README samples check needs ([#70](https://github.com/NCodeGroup/Randomness/issues/70)), and says how a session
+  whose shell has no Node.js on `PATH` gets it for the site's commands
+  ([#73](https://github.com/NCodeGroup/Randomness/issues/73)).
+- `AddBeacon<TBeacon>()` declares that the public constructors of `TBeacon` are kept when an application trims or
+  compiles ahead of time. A call with a concrete beacon type needs no change, and one from a generic method whose type
+  argument has no annotation gets the trim warning IL2091
+  ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 
 ### Fixed
 
@@ -341,7 +523,11 @@ All notable changes to this project are documented in this file. The format foll
   a disposed generator or draw throws instead of returning bytes.
 - Generator state lives in pinned memory, served bytes are erased from the buffers, and state is zeroed on disposal.
 
-[unreleased]: https://github.com/NCodeGroup/Randomness/compare/v1.1.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Randomness/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/NCodeGroup/Randomness/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/NCodeGroup/Randomness/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/NCodeGroup/Randomness/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/NCodeGroup/Randomness/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/NCodeGroup/Randomness/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/NCodeGroup/Randomness/compare/v0.5.3...v1.0.0
 [0.5.3]: https://github.com/NCodeGroup/Randomness/compare/v0.5.2...v0.5.3
