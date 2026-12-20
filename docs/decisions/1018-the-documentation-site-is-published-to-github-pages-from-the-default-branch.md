@@ -52,7 +52,9 @@ has no generated API reference.**
 
 ## References
 
-- [ADR-1015](1015-the-documentation-site-is-narrative-guides-built-by-a-shared-toolchain-outside-this-repository.md)
-- [ADR-1019](1019-the-documentation-site-is-served-at-randomness-ncode-io.md)
+- [ADR-1015](1015-the-documentation-site-is-narrative-guides-built-by-a-shared-toolchain-outside-this-repository.md):
+  the documentation site is narrative guides, built by a shared toolchain outside this repository
+- [ADR-1019](1019-the-documentation-site-is-served-at-randomness-ncode-io.md):
+  the documentation site is served at randomness.ncode.io
 - `.github/workflows/docs.yml`, `docs/site/site.config.json`
 - [NCodeGroup/docs](https://github.com/NCodeGroup/docs): its `README.md`, sections Workflow and One-time setup
