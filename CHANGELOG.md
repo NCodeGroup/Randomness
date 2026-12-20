@@ -6,6 +6,62 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-18
+
+### Added
+
+- `./build/gate.ps1` fails an argument that nests a call inside another call's arguments in any C# file, with
+  `build/Assert-NestedCalls.ps1`, which reads each file's syntax tree
+  ([#95](https://github.com/NCodeGroup/Randomness/issues/95)).
+
+### Changed
+
+- Package validation compares each package with the published 1.5.0 package.
+- `AGENTS.md` asks for a test that gives each member a verifier requires to be a string a value that is not one, and
+  NIST's pulse parser has that test for a `version` that is a number
+  ([#97](https://github.com/NCodeGroup/Randomness/issues/97)).
+- `AGENTS.md` and ADR-1023 say which new public members get a line in the native AOT smoke application: each one
+  with a body of its own, and none that only holds a value
+  ([#96](https://github.com/NCodeGroup/Randomness/issues/96),
+  [ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
+- The documentation site is built with NCodeGroup/docs v0.29.0: the beacon matrix links each beacon's decision record
+  by its number alone, and the site's build shows the record's title and fails a link to a record this repository
+  does not have ([#93](https://github.com/NCodeGroup/Randomness/issues/93)).
+- The site's navigation labels the concept pages "Secret and public randomness" and "Verification and trust anchors"
+  as "Secret and public" and "Trust anchors", so each label keeps to one line
+  ([#87](https://github.com/NCodeGroup/Randomness/issues/87)).
+- The repository follows project-template v0.212.0, whose `.template/Test-NestedCalls.ps1` names each call nested in
+  another call's arguments, whose `build/dod.ps1` takes `-SkipCoverage` and checks a library's README layout, whose
+  `Get-PlanState.ps1 -ProtectedPathsList` prints the protected paths a branch changes, and whose plan format and
+  planning, review and landing commands take many fixes
+  ([ADR-0909](docs/decisions/project-template/0909-a-session-on-any-model-starts-plan-fable-which-hands-the-planning-to-a-subagent-on-fable.md),
+  [ADR-0910](docs/decisions/project-template/0910-the-templates-javascript-modules-carry-the-templates-copyright-and-license.md),
+  [ADR-0911](docs/decisions/project-template/0911-property-tests-use-the-fscheck-package-for-the-projects-xunit-version.md),
+  [ADR-0912](docs/decisions/project-template/0912-a-pull-request-whose-plan-fixes-the-failed-runs-lands-while-the-line-is-stopped.md)).
+- `AGENTS.md` says a pull request whose plan names each failed run it fixes is recommended without re-running those
+  runs, and that a review's `.template/Test-NestedCalls.ps1` run leaves the sites the gate's nested calls check
+  exempts as they are; the decision record template and index say how a record amended again keeps each number.
+- A package's release notes link the changelog and the `changelog.d/` entries no release section holds yet, each
+  only where it exists.
+- The repository follows project-template v0.213.1, whose `.template/Test-Readme.ps1` and
+  `build/Update-Baseline.ps1` read a project's `IsPackable` through MSBuild, whose `build/Update-PublicApi.ps1`
+  exits 0, 1 or 2 by whether its builds pass or lines need a hand edit and adds the `*REMOVED*` line of each
+  shipped entry an experimental ID prefix replaces, whose CI runs no second README layout check, since
+  `build/dod.ps1` runs it, and whose decision records say how an issue that waits on an event opens and how the
+  default-branch check reads workflow triggers and stops the line
+  ([ADR-0913](docs/decisions/project-template/0913-a-new-projects-landing-section-starts-with-merge-auto.md),
+  [ADR-0914](docs/decisions/project-template/0914-an-issue-that-waits-on-an-event-no-issue-tracks-opens-with-a-waits-on-callout.md),
+  [ADR-0915](docs/decisions/project-template/0915-the-evals-federation-rule-matches-the-repositorys-immutable-oidc-subject.md),
+  [ADR-0916](docs/decisions/project-template/0916-a-public-roadmap-links-a-private-epics-public-issues-never-the-epic.md),
+  [ADR-0917](docs/decisions/project-template/0917-the-default-branch-check-reads-workflow-triggers-without-a-package.md),
+  [ADR-0918](docs/decisions/project-template/0918-the-default-branch-check-prints-its-state-and-one-line-per-finding.md),
+  [ADR-0919](docs/decisions/project-template/0919-a-default-branch-check-that-cant-run-stops-the-line.md)).
+
+### Removed
+
+- `build/Assert-BeaconDecisions.ps1` and its test, `build/Test-AssertBeaconDecisions.ps1`, which the site's build
+  replaces ([#93](https://github.com/NCodeGroup/Randomness/issues/93)).
+
 ## [1.5.0] - 2026-12-14
 
 ### Added
@@ -523,7 +579,8 @@ All notable changes to this project are documented in this file. The format foll
   a disposed generator or draw throws instead of returning bytes.
 - Generator state lives in pinned memory, served bytes are erased from the buffers, and state is zeroed on disposal.
 
-[unreleased]: https://github.com/NCodeGroup/Randomness/compare/v1.5.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/Randomness/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/NCodeGroup/Randomness/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/NCodeGroup/Randomness/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/NCodeGroup/Randomness/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/NCodeGroup/Randomness/compare/v1.2.0...v1.3.0
