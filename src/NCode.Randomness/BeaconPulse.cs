@@ -12,6 +12,7 @@ namespace NCode.Randomness;
 /// in; it never uses it alone. A <see cref="VerifiableRandom"/> draw uses it alone on purpose, so others can reproduce
 /// the result.
 /// </remarks>
+/// <seealso href="/concepts/secret-and-public-randomness/"/>
 public sealed class BeaconPulse
 {
     /// <summary>

@@ -9,6 +9,7 @@ namespace NCode.Randomness;
 /// Adds beacons and other parts to the randomness services that <c>AddRandomness()</c> registers or a
 /// <see cref="RandomnessHost"/> builds.
 /// </summary>
+/// <seealso href="/guides/add-beacons/"/>
 public interface IRandomnessBuilder
 {
     /// <summary>

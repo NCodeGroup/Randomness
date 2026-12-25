@@ -6,6 +6,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// Why a beacon gave no usable pulse.
 /// </summary>
+/// <seealso href="/concepts/outages/"/>
 public enum BeaconError
 {
     /// <summary>

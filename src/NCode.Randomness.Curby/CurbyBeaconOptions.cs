@@ -6,6 +6,7 @@ namespace NCode.Randomness.Curby;
 /// <summary>
 /// Settings for the CURBy and CURBy-Q beacons, which share them, bound from the <c>RandomnessBeacons:Curby</c> configuration section, beside the <c>Randomness</c> section of the core options, whose strict binding refuses any key it does not know.
 /// </summary>
+/// <seealso href="/reference/configuration/"/>
 public sealed class CurbyBeaconOptions
 {
     /// <summary>

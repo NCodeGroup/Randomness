@@ -6,6 +6,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// Settings for the secure generator and the beacon collector, bound from the <c>Randomness</c> configuration section.
 /// </summary>
+/// <seealso href="/reference/configuration/"/>
 public sealed class RandomnessOptions
 {
     /// <summary>

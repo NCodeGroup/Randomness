@@ -14,6 +14,7 @@ namespace NCode.Randomness;
 /// one <see cref="Instance"/> serves every caller, and it needs no disposal. The hybrid generator that
 /// <c>AddRandomness()</c> registers and <see cref="RandomnessHost"/> builds also draws its entropy from it.
 /// </remarks>
+/// <seealso href="/guides/make-a-secret/"/>
 public sealed class SystemRandomSource : ISecureRandom
 {
     private SystemRandomSource() { }

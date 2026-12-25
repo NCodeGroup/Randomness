@@ -17,6 +17,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// Registers the secure generator, the beacon collector and reproducible draws.
 /// </summary>
+/// <seealso href="/start/quick-start/"/>
 public static class RandomnessServiceCollectionExtensions
 {
     extension(IServiceCollection services)

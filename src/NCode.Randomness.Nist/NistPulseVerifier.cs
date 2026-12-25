@@ -15,6 +15,7 @@ namespace NCode.Randomness.Nist;
 /// index earlier and earlier in time, hash-linked by the pulse's previous value and committed to by its precommitment.
 /// An instance is immutable and thread-safe.
 /// </summary>
+/// <seealso href="/concepts/trust-anchors/"/>
 public sealed class NistPulseVerifier
 {
     /// <summary>

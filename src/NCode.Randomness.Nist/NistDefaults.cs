@@ -8,6 +8,7 @@ namespace NCode.Randomness.Nist;
 /// <summary>
 /// The NIST Randomness Beacon's published identifiers.
 /// </summary>
+/// <seealso href="/reference/configuration/"/>
 public static class NistDefaults
 {
     /// <summary>
