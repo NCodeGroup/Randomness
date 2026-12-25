@@ -52,7 +52,7 @@ jobs:
         run: ./build/Test-DotnetSupport.ps1
       - name: Check the decision index
         run: ./.template/Test-AdrIndex.ps1
-      # The gate checks the sample keys, the README samples and the API map (ADR-1014, ADR-1016), then runs the
+      # The gate checks the sample keys and the README samples (ADR-1014, ADR-1016), then runs the
       # Definition of Done, which builds, tests, checks a library's README layout and packs, as build/dod.ps1 says.
       - name: Definition of Done
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''

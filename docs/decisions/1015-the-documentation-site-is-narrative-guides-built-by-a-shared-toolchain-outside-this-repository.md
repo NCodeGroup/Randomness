@@ -32,9 +32,9 @@ only.**
 
 1. The site has a landing page, a quick start, a "Which API?" page at `/start/which-api/` whose cards come from
    `docs/site/_components/data/uses.json`, guides, concept pages, a beacon reference at `/reference/beacons/` drawn
-   from `data/beacons.json`, a configuration reference, the draw algorithm, and a hand-written API map at
-   `/reference/api-map/` whose data `build/Assert-ApiMap.ps1` checks against `PublicAPI.Shipped.txt` and
-   `PublicAPI.Unshipped.txt` of the four packages. It has no generated API reference.
+   from `data/beacons.json`, a configuration reference, the draw algorithm, and and the API reference
+   at `/reference/api/`, generated from the four packages' projects and their XML documentation (it began as a
+   hand-written API map, removed for the reference by NCodeGroup/docs ADR-1044).
 2. Every guide has a `## Pitfalls` section, which `requiredHeadings` in `site.config.json` requires.
 3. The toolchain repository holds everything that builds a site: the Starlight project, the theme, the plugins, the
    package manifest and its lockfile, and the reusable workflow that builds and publishes a library's site. Its
@@ -77,12 +77,12 @@ only.**
 - `.github/workflows/docs.yml` calls the toolchain's reusable workflow at a pinned commit and builds the site on every
   pull request and push to the default branch. Publishing it is
   [ADR-1018](1018-the-documentation-site-is-published-to-github-pages-from-the-default-branch.md).
-- A change that ships a public member adds its entry to the API map, which the gate checks.
+- A change that ships a public member documents it with a `<summary>`; the site's API reference is generated from the XML documentation (NCodeGroup/docs ADR-1044).
 - A change to a beacon's checks, cadence or settings changes its entry in `beacons.json`.
 
 ## References
 
-- `docs/site/`, `.github/workflows/docs.yml`, `.github/workflows/release-provenance.yml`, `build/Assert-ApiMap.ps1`
+- `docs/site/`, `.github/workflows/docs.yml`, `.github/workflows/release-provenance.yml`
 - [NCodeGroup/docs](https://github.com/NCodeGroup/docs): the toolchain, its `README.md` and `CONTRACT.md`
 - [Project-template ADR-0020](project-template/0020-github-projects-are-scored-by-openssf-scorecard.md)
 - [OpenSSF Scorecard 5.6.0, `checks/evaluation/vulnerabilities.go`](https://github.com/ossf/scorecard/blob/v5.6.0/checks/evaluation/vulnerabilities.go)
