@@ -6,6 +6,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// A beacon gave no usable pulse. <see cref="Error"/> says why, for code to act on.
 /// </summary>
+/// <seealso href="/concepts/outages/"/>
 public sealed class BeaconException : Exception
 {
     /// <summary>

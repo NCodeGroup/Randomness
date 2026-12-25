@@ -18,6 +18,7 @@ namespace NCode.Randomness;
 /// Calls never wait on the network: beacon entropy is collected in the background and mixed into a local generator.
 /// </para>
 /// </remarks>
+/// <seealso href="/guides/make-a-secret/"/>
 #pragma warning disable CA1040 // The empty interface is the point: it marks a source whose bytes are secret.
 public interface ISecureRandom : IRandomSource;
 #pragma warning restore CA1040

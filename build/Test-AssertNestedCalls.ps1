@@ -106,7 +106,7 @@ function Invoke-Case {
         }
 
         $arguments = @('-NoProfile', '-NonInteractive', '-File', $script, '-Root', $checked)
-        # A child pwsh, as build/Test-AssertApiMap.ps1 runs its check: the check's exit stays out of this session, and
+        # A child pwsh, as build/Test-AssertMarkdown.ps1 runs its check: the check's exit stays out of this session, and
         # its exit code is the process's. Only its output is compared: what it writes to stderr is shown when a case
         # fails.
         $stderr = [Collections.Generic.List[string]]::new()

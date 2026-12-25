@@ -6,6 +6,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// What the beacon collector has done: for status pages, health checks, and code that waits for beacon entropy.
 /// </summary>
+/// <seealso href="/guides/monitor-beacons/"/>
 public interface IBeaconStatus
 {
     /// <summary>

@@ -6,6 +6,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// How a beacon is doing, as the collector last saw it.
 /// </summary>
+/// <seealso href="/guides/monitor-beacons/"/>
 public enum BeaconHealth
 {
     /// <summary>

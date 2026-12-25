@@ -10,6 +10,7 @@ namespace NCode.Randomness;
 /// Composes a <see cref="RandomnessHost"/>: add beacons with the adapters' extension members, such as
 /// <c>AddCurbyBeacon()</c>, then call <see cref="BuildAsync"/> once.
 /// </summary>
+/// <seealso href="/guides/run-without-a-host/"/>
 public sealed class RandomnessHostBuilder : IRandomnessBuilder
 {
     /// <summary>

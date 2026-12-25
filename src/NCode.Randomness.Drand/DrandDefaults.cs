@@ -8,6 +8,7 @@ namespace NCode.Randomness.Drand;
 /// <summary>
 /// The drand quicknet chain's published constants.
 /// </summary>
+/// <seealso href="/reference/configuration/"/>
 public static class DrandDefaults
 {
     /// <summary>

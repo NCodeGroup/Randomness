@@ -6,6 +6,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// The names under which the library reports its telemetry.
 /// </summary>
+/// <seealso href="/guides/monitor-beacons/"/>
 public static class RandomnessDiagnostics
 {
     /// <summary>

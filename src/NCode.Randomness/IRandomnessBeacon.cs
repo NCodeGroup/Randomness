@@ -16,6 +16,7 @@ namespace NCode.Randomness;
 /// Register one with <c>AddBeacon&lt;TBeacon&gt;()</c> on the builder <c>AddRandomness()</c> returns.
 /// </para>
 /// </remarks>
+/// <seealso href="/guides/add-beacons/"/>
 public interface IRandomnessBeacon
 {
     /// <summary>

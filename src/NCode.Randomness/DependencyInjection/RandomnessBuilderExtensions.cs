@@ -10,6 +10,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// Registers randomness beacons.
 /// </summary>
+/// <seealso href="/guides/add-beacons/"/>
 public static class RandomnessBuilderExtensions
 {
     extension(IRandomnessBuilder builder)

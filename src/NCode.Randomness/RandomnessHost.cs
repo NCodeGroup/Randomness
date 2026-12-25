@@ -18,6 +18,7 @@ namespace NCode.Randomness;
 /// <see cref="RandomnessHostBuilder.BuildAsync"/>. Keep one instance for the life of the application, and dispose it
 /// to stop the beacon collection and zero the generator's state.
 /// </remarks>
+/// <seealso href="/guides/run-without-a-host/"/>
 public sealed class RandomnessHost : IAsyncDisposable
 {
     /// <summary>

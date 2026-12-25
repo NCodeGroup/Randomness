@@ -6,6 +6,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// Creates reproducible draws from the registered beacons' pulses.
 /// </summary>
+/// <seealso href="/guides/run-a-public-draw/"/>
 public interface IVerifiableRandomFactory
 {
     /// <summary>
