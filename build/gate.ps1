@@ -8,8 +8,8 @@
     then the Definition of Done.
 .DESCRIPTION
     Runs the sample key check (build/Assert-SampleKeys.ps1, tested offline by build/Test-AssertSampleKeys.ps1), the
-    README samples check (build/Assert-Markdown.ps1, tested offline by build/Test-AssertMarkdown.ps1) and the nested calls check
-    (build/Assert-NestedCalls.ps1, tested offline by build/Test-AssertNestedCalls.ps1), then the native AOT script's own
+    README samples check (build/Assert-Markdown.ps1, tested offline by build/Test-AssertMarkdown.ps1) and the nested
+    calls check (build/Assert-NestedCalls.ps1, tested offline by build/Test-AssertNestedCalls.ps1), then the native AOT script's own
     check (build/Test-TestAot.ps1, which tests build/Test-Aot.ps1 with a fake dotnet; ADR-1023), then the Definition of
     Done, build/dod.ps1, whose Format stage runs the CSharpier check (project-template ADR-0148, ADR-1014, ADR-1016).
     build/dod.ps1 is template-owned and has no stage for the samples, so this script runs those checks before it, as
