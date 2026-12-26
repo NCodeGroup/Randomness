@@ -6,6 +6,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// A snapshot of one beacon's state.
 /// </summary>
+/// <seealso href="/guides/monitor-beacons/"/>
 public sealed class BeaconState
 {
     /// <summary>

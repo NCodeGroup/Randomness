@@ -11,6 +11,7 @@ namespace NCode.Randomness.Curby;
 /// hash to their CIDs and be signed by the chain's key; the predecessor must be the pulse's first link and one round
 /// earlier; and the pulse's salt must match the predecessor's precommitment. An instance is immutable and thread-safe.
 /// </summary>
+/// <seealso href="/guides/check-a-draw/"/>
 public sealed class CurbyPulseVerifier
 {
     /// <summary>

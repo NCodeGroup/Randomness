@@ -6,6 +6,7 @@ namespace NCode.Randomness.Curby;
 /// <summary>
 /// The CURBy beacon's published identifiers.
 /// </summary>
+/// <seealso href="/reference/configuration/"/>
 public static class CurbyDefaults
 {
     /// <summary>

@@ -27,6 +27,7 @@ namespace NCode.Randomness;
 /// Consume it from one thread, in a fixed order: values depend on the order in which they are drawn.
 /// </para>
 /// </remarks>
+/// <seealso href="/guides/run-a-public-draw/"/>
 public sealed class VerifiableRandom : IRandomSource, IDisposable
 {
     /// <summary>

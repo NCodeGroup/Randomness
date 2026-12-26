@@ -17,6 +17,7 @@ namespace NCode.Randomness.Drand;
 /// Registers the drand beacons: <c>drand</c>, which follows the quicknet chain, and <c>drand-default</c>, which follows
 /// drand's default chain.
 /// </summary>
+/// <seealso href="/guides/add-beacons/"/>
 public static class DrandRandomnessBuilderExtensions
 {
     extension(IRandomnessBuilder builder)

@@ -14,6 +14,7 @@ namespace NCode.Randomness;
 /// their mantissa bits straight from the source. The members are deterministic given the source's bytes, which is
 /// what makes a <see cref="VerifiableRandom"/> draw reproducible.
 /// </remarks>
+/// <seealso href="/guides/draw-values/"/>
 public static class RandomSourceExtensions
 {
     extension(IRandomSource source)

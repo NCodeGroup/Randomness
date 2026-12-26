@@ -14,6 +14,7 @@ namespace NCode.Randomness.Nist;
 /// <summary>
 /// Registers the NIST beacon.
 /// </summary>
+/// <seealso href="/guides/add-beacons/"/>
 public static class NistRandomnessBuilderExtensions
 {
     extension(IRandomnessBuilder builder)

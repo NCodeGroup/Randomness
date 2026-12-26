@@ -13,6 +13,7 @@ namespace NCode.Randomness.Curby;
 /// <summary>
 /// Registers the CURBy beacons.
 /// </summary>
+/// <seealso href="/guides/add-beacons/"/>
 public static class CurbyRandomnessBuilderExtensions
 {
     /// <summary>

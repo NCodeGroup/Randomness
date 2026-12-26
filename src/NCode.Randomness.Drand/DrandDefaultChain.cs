@@ -7,6 +7,7 @@ namespace NCode.Randomness.Drand;
 /// The published constants of drand's default chain, which the beacon <c>drand-default</c> follows: a chain whose
 /// rounds are chained, each signing the one before it, with a round every 30 seconds since 2020-07-22.
 /// </summary>
+/// <seealso href="/guides/run-a-public-draw/"/>
 public static class DrandDefaultChain
 {
     /// <summary>

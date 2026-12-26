@@ -13,6 +13,7 @@ namespace NCode.Randomness.Drand;
 /// number, such as with
 /// <c>IVerifiableRandomFactory.CreateAsync("drand", DrandRounds.RoundAt(time), context, cancellationToken)</c>.
 /// </summary>
+/// <seealso href="/guides/run-a-public-draw/"/>
 public static class DrandRounds
 {
     /// <summary>

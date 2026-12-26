@@ -12,6 +12,14 @@
   "site": {
     "url": "https://randomness.ncode.io"
   },
+  "apiReference": {
+    "projects": [
+      "src/NCode.Randomness/NCode.Randomness.csproj",
+      "src/NCode.Randomness.Curby/NCode.Randomness.Curby.csproj",
+      "src/NCode.Randomness.Nist/NCode.Randomness.Nist.csproj",
+      "src/NCode.Randomness.Drand/NCode.Randomness.Drand.csproj"
+    ]
+  },
   "sidebar": [
     {
       "label": "Start",
@@ -55,8 +63,7 @@
       "items": [
         "reference/beacons",
         "reference/configuration",
-        "reference/draw-algorithm",
-        "reference/api-map"
+        "reference/draw-algorithm"
       ]
     }
   ],
