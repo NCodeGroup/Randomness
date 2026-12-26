@@ -7,6 +7,7 @@ namespace NCode.Randomness;
 /// How the library uses the registered randomness beacons. In every mode, random values are generated locally and
 /// never wait on a beacon.
 /// </summary>
+/// <seealso href="/guides/choose-a-mode/"/>
 public enum BeaconMode
 {
     /// <summary>

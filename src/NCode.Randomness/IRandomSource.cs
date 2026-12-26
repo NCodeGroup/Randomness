@@ -13,6 +13,7 @@ namespace NCode.Randomness;
 /// unpredictable to everyone, such as keys, tokens and nonces. Dependency injection registers no
 /// <see cref="IRandomSource"/> on purpose, so code asks for the guarantee it needs by name.
 /// </remarks>
+/// <seealso href="/concepts/the-generator/"/>
 public interface IRandomSource
 {
     /// <summary>

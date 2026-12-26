@@ -34,7 +34,7 @@ extra diversification.
 This page is the full guide; nuget.org shows the shorter [package readme](src/NCode.Randomness/README.md).
 
 The [documentation site](https://randomness.ncode.io/) has a quick start, a guide for each task, the rules behind them,
-a reference of every beacon and an API map of every public member.
+a reference of every beacon and an API reference of every public member.
 
 ## Installation
 

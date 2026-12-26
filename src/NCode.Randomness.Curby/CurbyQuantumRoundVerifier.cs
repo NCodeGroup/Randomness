@@ -15,6 +15,7 @@ namespace NCode.Randomness.Curby;
 /// from the seed pulse. The Bell-test certificate and the extraction are not verified. An instance is immutable and
 /// thread-safe.
 /// </summary>
+/// <seealso href="/guides/check-a-draw/"/>
 public sealed class CurbyQuantumRoundVerifier
 {
     /// <summary>

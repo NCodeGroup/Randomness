@@ -10,6 +10,7 @@ namespace NCode.Randomness;
 /// <summary>
 /// Registers the randomness beacons' health check.
 /// </summary>
+/// <seealso href="/guides/monitor-beacons/"/>
 public static class RandomnessHealthChecksBuilderExtensions
 {
     /// <summary>

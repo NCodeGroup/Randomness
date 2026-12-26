@@ -7,6 +7,7 @@ namespace NCode.Randomness.Nist;
 /// Settings for the NIST beacon, bound from the <c>RandomnessBeacons:Nist</c> configuration section, beside the
 /// <c>Randomness</c> section of the core options, whose strict binding refuses any key it does not know.
 /// </summary>
+/// <seealso href="/reference/configuration/"/>
 public sealed class NistBeaconOptions
 {
     /// <summary>

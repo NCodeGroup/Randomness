@@ -12,6 +12,7 @@ namespace NCode.Randomness.Drand;
 /// be the SHA-256 of the signature. It pins the quicknet chain, or drand's default chain chosen by its hash. An
 /// instance is immutable and thread-safe.
 /// </summary>
+/// <seealso href="/guides/check-a-draw/"/>
 public sealed class DrandRoundVerifier
 {
     /// <summary>
