@@ -1,0 +1,4 @@
+### Changed
+
+- The repository follows project-template v0.245.0, whose planning, review, landing and finishing commands take many fixes, whose runs wait on pull requests with `.template/watch-pull-requests.mjs` instead of model turns, and whose longer Claude Code commands are split into parts ([ADR-0947](docs/decisions/project-template/0947-coordinators-stay-thin-stages-run-in-fresh-contexts-and-code-does-the-mechanics-and-the-waiting.md), [ADR-0953](docs/decisions/project-template/0953-a-claude-code-command-longer-than-one-read-is-split-as-a-skill-is.md)).
+- Copilot CLI starts in this repository on the Sonnet model and adds no `Co-authored-by` trailer, through `.github/copilot/settings.json` ([ADR-0948](docs/decisions/project-template/0948-copilot-clis-co-author-trailer-stays-off-too.md)).
