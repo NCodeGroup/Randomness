@@ -9,9 +9,10 @@
     The template's rule against nesting a call inside another call's arguments (csharp.instructions.md), in every form
     AGENTS.md names, read from each file's syntax tree with the Roslyn parser that PowerShell 7.6 ships, so no package
     or project is needed. An argument of a call, a new X(...) or a new(...) fails when it holds a call or an object
-    creation (new X(...), new X { ... } or new(...)) anywhere in it, such as in an operand or an interpolation hole.
-    nameof(...) is no call. A lambda or an anonymous method is left alone, and so is a query expression; so is an
-    argument where no local can be declared, such as a field's initializer or a constructor's base(...) call.
+    creation (new X(...), new X { ... }, new(...) or an anonymous new { ... }) anywhere in it, such as in an operand or
+    an interpolation hole. nameof(...) is no call. A lambda or an anonymous method is left alone, and so is a query
+    expression; so is an argument where no local can be declared, such as a field's initializer or a constructor's
+    base(...) call.
 
     It reads every line of each C# file in the working tree that Git tracks, or neither tracks nor ignores, so a file
     Git ignores, such as one a build generates under obj/, is left alone, and so is a tracked file deleted from the
@@ -66,7 +67,8 @@ function Test-Covered([Microsoft.CodeAnalysis.SyntaxNode]$Argument) {
 
 # Whether a node is a call or an object creation; nameof(...) is neither.
 function Test-Call([Microsoft.CodeAnalysis.SyntaxNode]$Node) {
-    if ($Node -is [Microsoft.CodeAnalysis.CSharp.Syntax.BaseObjectCreationExpressionSyntax]) { return $true }
+    if ($Node -is [Microsoft.CodeAnalysis.CSharp.Syntax.BaseObjectCreationExpressionSyntax] -or
+        $Node -is [Microsoft.CodeAnalysis.CSharp.Syntax.AnonymousObjectCreationExpressionSyntax]) { return $true }
     if ($Node -isnot [Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax]) { return $false }
     $callee = $Node.Expression
     -not ($callee -is [Microsoft.CodeAnalysis.CSharp.Syntax.IdentifierNameSyntax] -and $callee.Identifier.ValueText -ceq 'nameof')

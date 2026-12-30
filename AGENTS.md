@@ -153,7 +153,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   field, an auto-property, and the members a record's positional parameters declare
   ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 - The template's rule against nesting a call inside another call's arguments (`csharp.instructions.md`) covers every
-  form an argument takes: a call, a `new X(...)` or `new X { ... }`, an operand inside one such as
+  form an argument takes: a call, a `new X(...)`, `new X { ... }` or `new { ... }`, an operand inside one such as
   `"80" + new string('0', 94)`, an interpolation hole such as `{string.Join(" ", parts)}`, and each value an assertion
   takes, such as `Assert.Equal(expected, Build())`. Hoist it into a named local; the local can't share a name with a
   pattern or lambda variable of the same method, even one an earlier lambda declared (CS0136). The body of a lambda is
