@@ -8,16 +8,16 @@
 .DESCRIPTION
     Each case builds a Git repository whose one commit holds src/Sample.cs, which nests no call, and a .gitignore that
     ignores *.g.cs, then changes that file, deletes it or adds one, and runs the check. A file with no nested call
-    passes; a call, a new X(...), an object initializer, a target-typed new(...), an operand and an interpolation hole
-    in an argument each fail; a lambda's body, an anonymous method's body, a query expression, nameof(...), a field's
-    initializer and a constructor's base(...) arguments pass; a nested call in a committed file fails as one in a
-    changed file does, and so does one in a file whose name has a space; a file Git does not track is checked, and a
-    file Git ignores and a tracked file deleted from the working tree are left alone; and a file that does not parse, a
-    file name git quotes, a git ls-files that fails, a folder that is not a repository, one inside a repository but not
-    its root, one that does not exist and a repository with no C# file each fail, and a failed git command is shown
-    with what git printed. A case puts the name git quotes in the index alone, since no Windows file system can hold
-    it, and makes git ls-files fail with an index git can't read. Each case checks the exit code and every line the
-    check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
+    passes; a call, a new X(...), an object initializer, a target-typed new(...), an anonymous object, an operand and an
+    interpolation hole in an argument each fail; a lambda's body, an anonymous method's body, a query expression,
+    nameof(...), a field's initializer and a constructor's base(...) arguments pass; a nested call in a committed file
+    fails as one in a changed file does, and so does one in a file whose name has a space; a file Git does not track is
+    checked, and a file Git ignores and a tracked file deleted from the working tree are left alone; and a file that
+    does not parse, a file name git quotes, a git ls-files that fails, a folder that is not a repository, one inside a
+    repository but not its root, one that does not exist and a repository with no C# file each fail, and a failed git
+    command is shown with what git printed. A case puts the name git quotes in the index alone, since no Windows file
+    system can hold it, and makes git ls-files fail with an index git can't read. Each case checks the exit code and
+    every line the check prints. Exits 1 on the first failed check. build/gate.ps1 runs it before the check.
 #>
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot 'Assert-NestedCalls.ps1'
@@ -140,6 +140,9 @@ Invoke-Case 'an object initializer in an argument fails' @case `
     -Problems "Nested calls: src/Sample.cs:10: the argument new Widget { Size = 2 } $hint"
 $case = Add-Line 'Use<Widget>(new(2));'
 Invoke-Case 'a target-typed new(...) in an argument fails' @case -Problems "Nested calls: src/Sample.cs:10: the argument new(2) $hint"
+$case = Add-Line 'Use(new { Size = 2 });'
+Invoke-Case 'an anonymous object in an argument fails' @case `
+    -Problems "Nested calls: src/Sample.cs:10: the argument new { Size = 2 } $hint"
 $case = Add-Line 'Use("80" + new string(''0'', 94));'
 Invoke-Case 'an operand in an argument fails' @case `
     -Problems "Nested calls: src/Sample.cs:10: the argument `"80`" + new string('0', 94) $hint"

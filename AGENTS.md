@@ -2,7 +2,7 @@
 
 Cryptographically secure random numbers for .NET, strengthened by public randomness beacons such as CURBy.
 
-Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads this file through `CLAUDE.md` and imports each `@` file. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
+Instructions for every coding agent in this repository. This file is an index: read each file it lists, in order, then the sections below. Where the project's instructions differ from the template's, the project's win. Claude Code reads `CLAUDE.md`, and this file through `.claude/rules/agents.md`, which imports it and the template's rules. GitHub Copilot reads it directly and loads every `.github/instructions/*.instructions.md` file on its own.
 
 This file belongs to the project: template updates never change it. Keep it under 200 lines; put anything longer in a listed file.
 
@@ -12,11 +12,11 @@ For an agent working for someone without write access to this repository. First 
 
 ## Instructions
 
-- @.github/instructions/project-template.instructions.md — the plan-then-execute workflow and base conventions, from the project template. Template updates replace it; never edit it. To change one of its rules, override it below or in a listed file.
+- `.github/instructions/project-template.instructions.md` — the plan-then-execute workflow and base conventions, from the project template. Template updates replace it; never edit it. To change one of its rules, override it below or in a listed file.
 - `.github/instructions/csharp.instructions.md` — C# conventions, from the project template; read it before editing `.cs` files.
 - `.github/instructions/csharp-tests.instructions.md` — C# test conventions, from the project template; read it too before editing a test project's `.cs` files.
 - `docs/decisions/` — this project's architecture decision records, and in `project-template/` the template's; read the ones a change touches before deciding otherwise.
-- Project instruction files: add one line for each, `@<path> — what it covers`.
+- Project instruction files: add one line for each, `` `<path>` — what it covers ``, never with an `@` for a file in `.github/instructions/`, which Copilot loads on its own and would load twice. Claude Code reads such a file through a `.claude/rules/<name>.md` that imports it with a line `@../../.github/instructions/<name>.instructions.md`.
 
 ## Commands
 
@@ -153,7 +153,7 @@ How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the p
   field, an auto-property, and the members a record's positional parameters declare
   ([ADR-1023](docs/decisions/1023-the-four-packages-are-trim-and-native-aot-compatible-and-a-published-smoke-application-proves-it.md)).
 - The template's rule against nesting a call inside another call's arguments (`csharp.instructions.md`) covers every
-  form an argument takes: a call, a `new X(...)` or `new X { ... }`, an operand inside one such as
+  form an argument takes: a call, a `new X(...)`, `new X { ... }` or `new { ... }`, an operand inside one such as
   `"80" + new string('0', 94)`, an interpolation hole such as `{string.Join(" ", parts)}`, and each value an assertion
   takes, such as `Assert.Equal(expected, Build())`. Hoist it into a named local; the local can't share a name with a
   pattern or lambda variable of the same method, even one an earlier lambda declared (CS0136). The body of a lambda is
